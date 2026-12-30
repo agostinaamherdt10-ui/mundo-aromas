@@ -158,7 +158,7 @@ $("carpeta").onclick = () => {
 };
 
 // Generación automática
-fetch("api/generar").then(r => r.json()).then(r => { if (!r.activa) throw 0; }).catch(() => {
+fetch("api/generar").then(r => r.json()).then(r => { if (!r.activa) throw 0; $("con-codigo").hidden = !r.codigo; }).catch(() => {
   $("generar").disabled = $("codigo").disabled = true;
   $("aviso-ia").textContent = "La generación automática todavía no está activada.";
 });
