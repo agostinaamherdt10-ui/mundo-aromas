@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Software a medida</title>
+<meta name="claude:search" content="Sitio web de venta de un estudio de software a medida, en español. Un selector de talle muestra cómo crece el sistema desde un emprendimiento hasta una gran empresa, y un formulario arma la consulta. Estética de sastrería en bordó, rosa y amarillo. Landing page, página de servicios.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Desarrollo de software a medida para emprendimientos, pymes y grandes empresas: pedidos, stock, turnos, integraciones y tableros.">
+<meta property="og:title" content="Software a la medida de cada negocio">
+<meta property="og:description" content="Del primer sistema de un emprendimiento a la integración de una gran empresa.">
+<meta name="theme-color" content="#560f2c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23560f2c'/%3E%3Cpath d='M7 16h5m3 0h5m3 0h3' stroke='%23ffd02e' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Figtree:wght@400;600&display=swap">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="band cloth">
+  <nav aria-label="Principal">
+    <a class="logo" href="#inicio"><span data-nombre>Hilván</span></a>
+    <a href="#publicos">Para quién</a>
+    <a href="#soluciones">Soluciones</a>
+    <a href="#proceso">Proceso</a>
+    <a class="btn" href="#contacto">Pedir presupuesto</a>
+  </nav>
+</header>
+
+<main id="inicio">
+<section class="hero cloth">
+  <div class="band cols">
+    <div class="say">
+      <h1>Software hecho a la medida de cada negocio</h1>
+      <p class="lead">Sistemas propios para vender, organizar y crecer. Desde el primer control de pedidos de un emprendimiento hasta la integración de una empresa con varias sedes.</p>
+      <div class="talle" aria-live="polite"><h2 id="t-nombre"></h2><p id="t-texto"></p></div>
+      <a class="btn" href="#contacto">Pedir presupuesto</a>
+    </div>
+    <div class="molde" id="molde" role="img"></div>
+  </div>
+  <div class="cinta">
+    <div class="regla">
+      <label for="talle">Elegir el tamaño del negocio</label>
+      <input type="range" id="talle" min="0" max="2" step="1" value="1">
+      <div class="marcas" id="marcas"></div>
+    </div>
+  </div>
+</section>
+
+<section id="publicos" class="duo">
+  <div class="chico">
+    <h2>Para emprendimientos</h2>
+    <p class="lead">Dejar el cuaderno y las planillas sin pagar por un sistema enorme que se usa a medias.</p>
+    <dl>
+      <dt>Empezar por lo urgente</dt><dd>Una primera versión corta, con lo que más tiempo quita hoy. El resto se suma después.</dd>
+      <dt>Presupuesto por etapas</dt><dd>Cada etapa tiene alcance y precio cerrados antes de empezar.</dd>
+      <dt>Fácil de usar</dt><dd>Pensado para el celular y para quien atiende, vende y cobra al mismo tiempo.</dd>
+    </dl>
+    <a class="btn dark" href="#contacto" data-talle="0">Consultar para un emprendimiento</a>
+  </div>
+  <div class="grande">
+    <h2>Para grandes empresas</h2>
+    <p class="lead">Unir los sistemas que ya existen y resolver lo que el software de catálogo no contempla.</p>
+    <dl>
+      <dt>Integración</dt><dd>Conexión con ERP, facturación, bases de datos y servicios externos mediante API.</dd>
+      <dt>Control de acceso</dt><dd>Roles por área y sede, con registro de quién hizo cada cambio.</dd>
+      <dt>Puesta en marcha gradual</dt><dd>Piloto en un sector, migración de datos y capacitación antes de extenderlo.</dd>
+    </dl>
+    <a class="btn" href="#contacto" data-talle="2">Consultar para una empresa</a>
+  </div>
+</section>
+
+<section id="soluciones" class="band">
+  <h2>Del problema de todos los días al sistema que lo resuelve</h2>
+  <ul class="casos" id="casos"></ul>
+</section>
+
+<section id="proceso" class="band pasos">
+  <h2>Cómo se hace, de la primera medida a la entrega</h2>
+  <ol>
+    <li><h3>Tomar medidas</h3><p>Una charla para entender cómo se trabaja hoy y qué conviene resolver primero.</p></li>
+    <li><h3>Dibujar el molde</h3><p>Pantallas de prueba, alcance, plazo y precio por escrito. Se aprueba antes de programar.</p></li>
+    <li><h3>Coser por partes</h3><p>Entregas parciales que se pueden usar y comentar durante el desarrollo.</p></li>
+    <li><h3>Probar y ajustar</h3><p>Pruebas con datos y personas reales, carga inicial y capacitación.</p></li>
+    <li><h3>Entregar y acompañar</h3><p>Publicación, soporte y nuevas funciones cuando el negocio las pida.</p></li>
+  </ol>
+</section>
+
+<section id="preguntas" class="band faq">
+  <h2>Antes de pedir presupuesto</h2>
+  <div>
+    <details open><summary>¿Cuánto cuesta un software a medida?</summary><p>Depende de la cantidad de funciones, de usuarios y de sistemas a integrar. Por eso primero se define el alcance y después se pasa un precio cerrado por etapa.</p></details>
+    <details><summary>¿Conviene más que un programa ya hecho?</summary><p>No siempre. Si un producto existente cubre bien la necesidad, suele ser más barato. A medida conviene cuando hay que adaptar el trabajo al programa, pagar por funciones que no se usan o cargar lo mismo en varios lugares.</p></details>
+    <details><summary>¿Se puede empezar chico y ampliar después?</summary><p>Sí. El sistema se arma por módulos, así que se puede empezar con pedidos y clientes y sumar stock, reportes o nuevas sedes más adelante.</p></details>
+    <details><summary>¿Qué pasa con los datos que ya están en planillas?</summary><p>Se revisan, se ordenan y se importan como parte de la puesta en marcha.</p></details>
+  </div>
+</section>
+
+<section id="contacto" class="band cloth contacto">
+  <div>
+    <h2>Contar qué hace falta es el primer paso</h2>
+    <p class="lead">No hace falta saber de tecnología. Alcanza con describir qué tarea lleva demasiado tiempo o qué se quiere mejorar.</p>
+    <ul class="directo" id="directo"></ul>
+  </div>
+  <form id="form">
+    <label for="f-nombre">Nombre</label>
+    <input id="f-nombre" autocomplete="name" required>
+    <label for="f-negocio">Negocio o empresa</label>
+    <input id="f-negocio" autocomplete="organization">
+    <label for="f-talle">Tamaño</label>
+    <select id="f-talle"><option>Emprendimiento</option><option>Pyme</option><option>Gran empresa</option></select>
+    <label for="f-mensaje">Qué hay que resolver</label>
+    <textarea id="f-mensaje" rows="4" required placeholder="Por ejemplo: los pedidos llegan por mensaje y se pierden"></textarea>
+    <div class="envios" id="envios"></div>
+    <p id="estado" role="status"></p>
+  </form>
+</section>
+</main>
+
+<footer class="band"><strong data-nombre>Hilván</strong><span>Software a medida para emprendimientos y empresas</span><a href="#inicio">Volver arriba</a></footer>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
