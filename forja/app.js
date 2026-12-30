@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const COLORES = [["Coral", "#b93a1f"], ["Azul", "#1d35a8"], ["Verde", "#0b6253"], ["Vino", "#7a1746"], ["Negro", "#171a22"]];
+const COLORES = [["Azul eléctrico", "#1f2fe0"], ["Violeta", "#6a1fd0"], ["Fucsia", "#b8116e"], ["Esmeralda", "#05684f"], ["Negro", "#12131c"]];
 const PASOS = ["Idea", "Contenido", "Presentación", "Lanzar"], VISTAS = ["Tapa", "Página de venta", "Contenido"];
 const vacio = () => ({ tema: "", publico: "", logro: "", titulo: "", autor: "", precio: "", pago: "", color: 0, caps: [{ t: "", x: "" }] });
 let d = vacio(), paso = 0, vista = 0;
