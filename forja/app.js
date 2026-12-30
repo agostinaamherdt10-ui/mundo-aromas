@@ -13,11 +13,11 @@ const TIPOS = {
   otro: ["Otra cosa", 30, "Parte", ["De qué se trata", "Qué incluye", "Cómo se usa", "Próximos pasos"]],
 };
 const tipo = () => TIPOS[d.tipo] || TIPOS.guia;
-const vacio = () => ({ tipo: "guia", tema: "", publico: "", logro: "", titulo: "", autor: "", precio: "", pago: "", color: 0, caps: [{ t: "", x: "" }] });
+const vacio = () => ({ tipo: "guia", tema: "", publico: "", logro: "", titulo: "", autor: "", precio: "", pago: "", bio: "", extra: "", garantia: "", hecho: [], color: 0, caps: [{ t: "", x: "" }] });
 let d = vacio(), paso = 0, vista = 0;
 try { d = { ...d, ...JSON.parse(localStorage.getItem("lanzo")) }; } catch {}
 const guardar = () => { try { localStorage.setItem("lanzo", JSON.stringify(d)); } catch {} };
-const CAMPOS = ["tema", "publico", "logro", "titulo", "autor", "precio", "pago"];
+const CAMPOS = ["tema", "publico", "logro", "titulo", "autor", "precio", "pago", "bio", "extra", "garantia"];
 
 $("cinta").innerHTML = Array(2).fill(["Recetarios", "Guías de oficio", "Planes de entrenamiento", "Manuales", "Plantillas explicadas", "Itinerarios"]).flat().map(c => `<span>${c}</span>`).join("");
 $("lista-ideas").innerHTML = [
@@ -34,19 +34,42 @@ const escritos = () => d.caps.filter(c => c.t.trim() || c.x.trim());
 const enlaceSeguro = () => /^https:\/\/\S+$/.test(d.pago.trim()) ? d.pago.trim() : "";
 const textoVenta = () => [titulo(), d.logro && `Vas a lograr: ${d.logro}.`, d.publico && `Pensada para: ${d.publico}.`,
   escritos().length ? "Qué incluye:\n" + escritos().map(c => "- " + (c.t || "Sin título")).join("\n") : "",
-  d.precio && `Precio: ${d.precio}`, enlaceSeguro() && `Comprala acá: ${enlaceSeguro()}`].filter(Boolean).join("\n\n");
+  d.extra && `También incluye: ${d.extra}`, d.garantia && `Reembolsos: ${d.garantia}`, d.precio && `Precio: ${d.precio}`, enlaceSeguro() && `Comprala acá: ${enlaceSeguro()}`].filter(Boolean).join("\n\n");
 
 const previa = () => {
   const c = COLORES[d.color] ? COLORES[d.color][1] : COLORES[0][1], p = $("previa");
   if (vista === 0) p.innerHTML = `<div class="tapa" style="background:${c}"><span>${esc(d.publico)}</span><strong>${esc(titulo())}</strong><span>${esc(d.autor || "Tu nombre")}</span></div>`;
-  else if (vista === 1) p.innerHTML = `<div class="venta"><h3>${esc(titulo())}</h3><p>${d.logro ? "Vas a lograr: " + esc(d.logro) + "." : "Completá qué va a lograr quien la lea."}</p>${d.publico ? `<h4>Para quién es</h4><p>${esc(d.publico)}</p>` : ""}${escritos().length ? `<h4>Qué incluye</h4><ol>${escritos().map(x => `<li>${esc(x.t || "Sin título")}</li>`).join("")}</ol>` : ""}<p class="precio">${esc(d.precio || "Tu precio")}</p>${enlaceSeguro() ? `<a class="btn" style="background:${c};border-color:${c}" href="${esc(enlaceSeguro())}" target="_blank" rel="noopener">Comprar</a>` : "<p>El botón de compra aparece al agregar tu enlace de pago.</p>"}</div>`;
-  else p.innerHTML = `<div class="venta">${escritos().map(x => `<h4>${esc(x.t || "Sin título")}</h4><p class="hoja">${esc(x.x)}</p>`).join("") || "<p>Todavía no hay capítulos escritos.</p>"}</div>`;
-  const falta = [["Título o tema", titulo() !== "Tu producto"], ["Para quién es", d.publico.trim()], ["Al menos tres partes escritas", d.caps.filter(x => x.t.trim() && x.x.trim().length > 40).length >= 3], ["Firma", d.autor.trim()], ["Precio", d.precio.trim()]];
+  else if (vista === 1) p.innerHTML = `<div class="venta"><h3>${esc(titulo())}</h3><p>${d.logro ? "Vas a lograr: " + esc(d.logro) + "." : "Completá qué va a lograr quien lo compre."}</p>${d.publico ? `<h4>Para quién es</h4><p>${esc(d.publico)}</p>` : ""}${escritos().length ? `<h4>Qué incluye</h4>${indice()}${d.tipo === "curso" && minutos() ? `<p>Duración total: ${minutos()} minutos.</p>` : ""}` : ""}${[["También incluye", d.extra], ["Sobre quien lo creó", d.bio], ["Reembolsos", d.garantia]].filter(x => x[1].trim()).map(x => `<h4>${x[0]}</h4><p class="hoja">${esc(x[1])}</p>`).join("")}<p class="precio">${esc(d.precio || "Tu precio")}</p>${enlaceSeguro() ? `<a class="btn" style="background:${c};border-color:${c}" href="${esc(enlaceSeguro())}" target="_blank" rel="noopener">Comprar</a>` : "<p>El botón de compra aparece al agregar tu enlace de pago.</p>"}</div>`;
+  else p.innerHTML = `<div class="venta">${escritos().map(x => `<h4>${esc(x.t || "Sin título")}</h4><p class="hoja">${esc(x.x)}</p>${x.e ? `<p class="hoja"><strong>Ejercicio:</strong> ${esc(x.e)}</p>` : ""}${url(x.v) ? `<p><a href="${esc(url(x.v))}" target="_blank" rel="noopener">Ver video</a></p>` : ""}`).join("") || "<p>Todavía no hay capítulos escritos.</p>"}</div>`;
+  const falta = [["Título o tema", titulo() !== "Tu producto"], ["Para quién es", d.publico.trim()], ["Al menos tres partes escritas", d.caps.filter(x => x.t.trim() && x.x.trim().length > 40).length >= 3], ["Firma", d.autor.trim()], ["Precio", d.precio.trim()], ["Sobre vos", d.bio.trim()], ["Política de reembolso", d.garantia.trim()], ...(d.tipo === "curso" ? [["Video en cada lección", escritos().length && escritos().every(c => url(c.v))]] : [])];
   $("revision").innerHTML = falta.map(([t, ok]) => `<li class="${ok ? "" : "falta"}">${t}${ok ? "" : " (falta)"}</li>`).join("");
   $("bajar").disabled = !d.caps.some(x => x.x.trim());
 };
+const campo = (i, c, k, rotulo, extra = "", area = 0) => `<label>${rotulo}${area ? `<textarea data-i="${i}" data-k="${k}" rows="${area}" ${extra}>${esc(c[k] || "")}</textarea>` : `<input data-i="${i}" data-k="${k}" value="${esc(c[k] || "")}" ${extra}>`}</label>`;
 const capitulos = () => {
-  $("capitulos").innerHTML = d.caps.map((c, i) => `<fieldset><legend>${tipo()[2]} ${i + 1}</legend><input data-i="${i}" data-k="t" aria-label="Título del capítulo ${i + 1}" placeholder="Título" value="${esc(c.t)}"><textarea data-i="${i}" data-k="x" rows="5" aria-label="Texto del capítulo ${i + 1}" placeholder="${esc(c.g || "Escribí este capítulo con tus palabras")}">${esc(c.x)}</textarea><button type="button" class="enlace" data-quitar="${i}">Quitar</button></fieldset>`).join("");
+  const curso = d.tipo === "curso";
+  $("capitulos").innerHTML = d.caps.map((c, i) => `<fieldset><legend>${tipo()[2]} ${i + 1}</legend>
+    ${curso ? campo(i, c, "m", "Módulo", 'placeholder="Módulo 1: Las bases"') : ""}
+    ${campo(i, c, "t", "Título")}
+    ${curso ? campo(i, c, "o", "Qué van a lograr", 'placeholder="Al terminar van a poder…"') : ""}
+    ${campo(i, c, "x", curso ? "Guion o explicación" : "Contenido", "", 5)}
+    ${curso ? campo(i, c, "e", "Ejercicio", "", 2) + campo(i, c, "v", "Enlace al video", 'type="url" placeholder="https://"') + campo(i, c, "min", "Duración en minutos", 'type="number" min="0"') : ""}
+    <div class="orden"><button type="button" class="enlace" data-subir="${i}" ${i ? "" : "disabled"}>Subir</button><button type="button" class="enlace" data-quitar="${i}">Quitar</button></div></fieldset>`).join("");
+};
+const url = v => /^https:\/\/\S+$/.test((v || "").trim()) ? v.trim() : "";
+const minutos = () => d.caps.reduce((s, c) => s + (+c.min || 0), 0);
+const indice = () => {
+  let ultimo = null, html = "";
+  escritos().forEach(c => {
+    const m = d.tipo === "curso" ? (c.m || "").trim() : "";
+    if (m !== ultimo) { html += (html ? "</ol>" : "") + (m ? `<h4>${esc(m)}</h4>` : "") + "<ol>"; ultimo = m; }
+    html += `<li>${esc(c.t || "Sin título")}${d.tipo === "curso" && +c.min > 0 ? ` (${+c.min} min)` : ""}</li>`;
+  });
+  return html && html + "</ol>";
+};
+const planPintar = () => {
+  $("plan").innerHTML = PLAN.map((t, i) => `<label class="tarea"><input type="checkbox" data-tarea="${i}" ${d.hecho.includes(i) ? "checked" : ""}> ${t}</label>`).join("");
+  $("avance").value = d.hecho.length; $("avance-texto").textContent = `${d.hecho.length} de ${PLAN.length} pasos hechos`;
 };
 const botonera = () => {
   $("pestanas").innerHTML = PASOS.map((t, i) => `<button type="button" data-paso="${i}" aria-pressed="${i === paso}">${i + 1}. ${t}</button>`).join("");
@@ -57,7 +80,7 @@ const botonera = () => {
   $("seguir").hidden = paso === 3;
 };
 const ir = n => { paso = n; vista = n === 1 ? 2 : n === 3 ? 1 : 0; botonera(); previa(); };
-const pintar = () => { CAMPOS.forEach(k => ($(k).value = d[k])); capitulos(); botonera(); previa(); };
+const pintar = () => { CAMPOS.forEach(k => ($(k).value = d[k])); planPintar(); capitulos(); botonera(); previa(); };
 
 document.querySelector(".taller").addEventListener("input", e => {
   const t = e.target;
@@ -72,6 +95,7 @@ document.querySelector(".taller").addEventListener("click", e => {
   if (x.paso) ir(+x.paso);
   else if (x.vista) { vista = +x.vista; botonera(); previa(); }
   else if (x.color) { d.color = +x.color; vista = 0; guardar(); botonera(); previa(); }
+  else if (x.subir) { const i = +x.subir; [d.caps[i - 1], d.caps[i]] = [d.caps[i], d.caps[i - 1]]; guardar(); capitulos(); previa(); }
   else if (x.quitar) {
     const c = d.caps[x.quitar];
     if (c.x.trim() && !b.dataset.seguro) { b.dataset.seguro = 1; b.textContent = "Tocá de nuevo para borrar este texto"; return; }
@@ -117,7 +141,10 @@ const crearPDF = () => {
   hoja();
   escribir("Contenido", 22, "bold", 14);
   escritos().forEach((x, i) => escribir(`${i + 1}. ${x.t || "Sin título"}`, 13, "normal", 9));
-  escritos().forEach(x => { hoja(); escribir(x.t || "Sin título", 20, "bold", 10); y += 5; escribir(x.x, 12, "normal", 6.5); });
+  escritos().forEach(x => { hoja(); escribir(x.t || "Sin título", 20, "bold", 10); y += 5; escribir(x.x, 12, "normal", 6.5);
+    if (x.o) { y += 5; escribir("Objetivo: " + x.o, 12, "bold", 6.5); }
+    if (x.e) { y += 5; escribir("Ejercicio: " + x.e, 12, "normal", 6.5); }
+    if (url(x.v)) { y += 5; escribir("Video: " + url(x.v), 11, "normal", 6); } });
   return doc;
 };
 // En la vista previa de claude.ai la descarga pasa por la plataforma; publicada en la web, es directa
@@ -138,6 +165,38 @@ if (!quieto && "IntersectionObserver" in window) {
   const ver = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visto"); ver.unobserve(e.target); } }), { threshold: 0.12 });
   document.querySelectorAll(".sube").forEach(e => ver.observe(e));
 }
+$("plan").addEventListener("change", e => {
+  const i = +e.target.dataset.tarea;
+  d.hecho = e.target.checked ? [...d.hecho, i] : d.hecho.filter(x => x !== i);
+  guardar(); $("avance").value = d.hecho.length; $("avance-texto").textContent = `${d.hecho.length} de ${PLAN.length} pasos hechos`;
+});
+$("respaldar").onclick = async () => {
+  const data = new Blob([JSON.stringify(d)], { type: "application/json" });
+  try {
+    const api = await descargas;
+    if (api) await api.save({ filename: "forja-copia.json", data });
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(data); a.download = "forja-copia.json"; a.click(); }
+    $("estado2").textContent = "Copia guardada.";
+  } catch { $("estado2").textContent = "No se pudo guardar la copia."; }
+};
+// Solo se aceptan los campos conocidos y con el tipo esperado
+$("restaurar").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()), texto = v => typeof v === "string" ? v : "";
+    if (!Array.isArray(j.caps)) throw 0;
+    const n = vacio();
+    CAMPOS.forEach(k => (n[k] = texto(j[k])));
+    n.tipo = TIPOS[j.tipo] ? j.tipo : "guia";
+    n.color = COLORES[j.color] ? +j.color : 0;
+    n.hecho = [...new Set((Array.isArray(j.hecho) ? j.hecho : []).filter(i => Number.isInteger(i) && i >= 0 && i < PLAN.length))];
+    n.caps = j.caps.map(c => Object.fromEntries(["m", "t", "o", "x", "e", "v", "min", "g"].map(k => [k, texto(c?.[k])])));
+    d = n; guardar(); pintar(); elegir(d.tipo); ir(1);
+  } catch { $("estado2").textContent = "Ese archivo no es una copia de Forja."; }
+  e.target.value = "";
+};
+$("temas").innerHTML = ESCUELA.map(([t, x, l], i) => `<details${i ? "" : " open"}><summary>${t}</summary><p>${x}</p><ul>${l.map(v => `<li>${v}</li>`).join("")}</ul></details>`).join("");
 pintar();
 
 // Simulador de meta: cuentas simples sobre supuestos visibles

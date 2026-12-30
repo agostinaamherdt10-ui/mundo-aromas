@@ -15,7 +15,7 @@
 <header>
   <div class="wrap">
     <a class="logo" href="#inicio">Forja<i></i></a>
-    <nav aria-label="Principal"><a href="#meta">Mi meta</a><a href="#como">Cómo funciona</a><a href="#ideas">Qué podés crear</a></nav>
+    <nav aria-label="Principal"><a href="#meta">Mi meta</a><a href="#escuela">Aprendé</a><a href="#como">Cómo funciona</a><a href="#ideas">Qué podés crear</a></nav>
     <a class="btn" href="#crear">Crear mi producto</a>
   </div>
 </header>
@@ -47,6 +47,13 @@
     <ol class="linea" id="camino"></ol>
     <p class="nota">Es una cuenta, no una promesa de ingresos. El precio y el porcentaje de compra son supuestos que podés cambiar, y no se descuentan impuestos, comisiones ni publicidad.</p>
     <button type="button" class="btn" id="usar">Crear este producto</button>
+  </div>
+</section>
+
+<section class="escuela sec" id="escuela">
+  <div class="wrap">
+    <div class="cab sube"><h2>¿Nunca hiciste un curso? Empezá acá</h2><p>Ocho temas cortos, desde elegir la idea hasta cobrar.</p></div>
+    <div class="temas" id="temas"></div>
   </div>
 </section>
 
@@ -94,6 +101,9 @@
           <label for="autor">Tu nombre o marca</label><input id="autor" maxlength="50">
           <label for="precio">Precio</label><input id="precio" placeholder="$ 9.000">
           <label for="pago">Enlace de pago (opcional)</label><input id="pago" type="url" placeholder="https://">
+          <label for="bio">Sobre vos</label><textarea id="bio" rows="3" placeholder="Qué experiencia real tenés en el tema"></textarea>
+          <label for="extra">Qué más incluye (opcional)</label><textarea id="extra" rows="2" placeholder="Plantillas, grupo de consultas, material extra"></textarea>
+          <label for="garantia">Política de reembolso</label><textarea id="garantia" rows="2" placeholder="Por ejemplo: devolución dentro de los 7 días"></textarea>
           <span class="rotulo">Color de la tapa</span><div class="colores" id="colores"></div>
         </div>
 
@@ -102,6 +112,14 @@
           <button type="button" class="btn" id="bajar">Descargar PDF</button>
           <button type="button" class="btn borde" id="copiar">Copiar texto de venta</button>
           <p id="estado" role="status"></p>
+          <h3>Plan de lanzamiento</h3>
+          <progress id="avance" max="14" value="0" aria-label="Avance del plan"></progress><p id="avance-texto"></p>
+          <div id="plan"></div>
+          <h3>Copia de seguridad</h3>
+          <p>Tu trabajo vive solo en este navegador. Guardá una copia.</p>
+          <button type="button" class="btn borde" id="respaldar">Guardar copia</button>
+          <label for="restaurar">Recuperar desde una copia</label><input id="restaurar" type="file" accept=".json,application/json">
+          <p id="estado2" role="status"></p>
         </div>
 
         <div class="pie"><button type="button" class="enlace" id="atras">Atrás</button><button type="button" class="btn borde" id="seguir">Seguir</button></div>
@@ -118,6 +136,7 @@
 </main>
 <footer><div class="wrap"><strong>Forja</strong><span>Creá tu producto digital</span><a href="#inicio">Volver arriba</a></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="escuela.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
