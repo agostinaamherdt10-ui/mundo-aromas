@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const COLORES = [["Azul eléctrico", "#1f2fe0"], ["Violeta", "#6a1fd0"], ["Fucsia", "#b8116e"], ["Esmeralda", "#05684f"], ["Negro", "#12131c"]];
+const COLORES = [["Esmeralda", "#05503c"], ["Frambuesa", "#a3104f"], ["Rojo", "#a31621"], ["Oliva", "#4a5409"], ["Negro", "#121212"]];
 const PASOS = ["Idea", "Contenido", "Presentación", "Lanzar"], VISTAS = ["Tapa", "Página de venta", "Contenido"];
 const vacio = () => ({ tema: "", publico: "", logro: "", titulo: "", autor: "", precio: "", pago: "", color: 0, caps: [{ t: "", x: "" }] });
 let d = vacio(), paso = 0, vista = 0;
@@ -106,7 +106,7 @@ const crearPDF = () => {
   doc.setFont("helvetica", "bold"); doc.text(renglones(titulo(), 38), 22, 110, { lineHeightFactor: 1.1 });
   doc.setFont("helvetica", "normal"); doc.text(renglones(d.autor, 16), 22, 270);
   let y;
-  const hoja = () => { doc.addPage(); doc.setTextColor("#171a22"); y = 28; };
+  const hoja = () => { doc.addPage(); doc.setTextColor("#151515"); y = 28; };
   const escribir = (t, tam, estilo, alto) => {
     doc.setFont("helvetica", estilo);
     for (const r of renglones(t, tam)) { if (y > 270) { hoja(); doc.setFontSize(tam); doc.setFont("helvetica", estilo); } doc.text(r, 22, y); y += alto; }
