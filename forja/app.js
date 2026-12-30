@@ -13,7 +13,7 @@ const TIPOS = {
   otro: ["Otra cosa", 30, "Parte", ["De qué se trata", "Qué incluye", "Cómo se usa", "Próximos pasos"]],
 };
 const tipo = () => TIPOS[d.tipo] || TIPOS.guia;
-const vacio = () => ({ tipo: "guia", tema: "", publico: "", logro: "", titulo: "", autor: "", precio: "", pago: "", bio: "", extra: "", garantia: "", estilo: 0, hecho: [], color: 0, caps: [{ t: "", x: "" }] });
+const vacio = () => ({ tipo: "guia", tema: "", publico: "", logro: "", titulo: "", autor: "", precio: "", pago: "", bio: "", extra: "", garantia: "", gen: false, estilo: 0, hecho: [], color: 0, caps: [{ t: "", x: "" }] });
 let d = vacio(), paso = 0, vista = 0;
 try { d = { ...d, ...JSON.parse(localStorage.getItem("lanzo")) }; } catch {}
 const guardar = () => {
@@ -81,7 +81,7 @@ const capitulos = () => {
     ${campo(i, c, "m", "Carpeta o módulo", 'placeholder="Módulo 1: Las bases"')}
     ${campo(i, c, "t", "Título")}
     ${curso ? campo(i, c, "o", "Qué van a lograr", 'placeholder="Al terminar van a poder…"') : ""}
-    ${campo(i, c, "x", curso ? "Guion o explicación" : "Contenido", "", 5)}
+    ${campo(i, c, "x", curso ? "Guion o explicación" : "Contenido", `placeholder="${GUIA_ESCRITURA}"`, 12)}
     ${curso ? campo(i, c, "e", "Ejercicio", "", 2) + campo(i, c, "v", "Enlace al video", 'type="url" placeholder="https://"') + campo(i, c, "min", "Duración en minutos", 'type="number" min="0"') : ""}
     ${imagen(c.img) ? `<img src="${imagen(c.img)}" alt="Imagen de ${esc(c.t)}"><button type="button" class="enlace" data-sacar="${i}">Sacar imagen</button>` : ""}
     <label>Imagen<input type="file" accept="image/*" data-img="${i}"></label>
@@ -105,6 +105,7 @@ const planPintar = () => {
 const botonera = () => {
   $("pestanas").innerHTML = PASOS.map((t, i) => `<button type="button" data-paso="${i}" aria-pressed="${i === paso}">${i + 1}. ${t}</button>`).join("");
   $("vistas").innerHTML = VISTAS.map((t, i) => `<button type="button" data-vista="${i}" aria-pressed="${i === vista}">${t}</button>`).join("");
+  $("clases").innerHTML = Object.entries(TIPOS).map(([k, t]) => `<button type="button" data-clase="${k}" aria-pressed="${k === d.tipo}">${t[0]}</button>`).join("");
   $("estilos").innerHTML = ESTILOS.map((t, i) => `<button type="button" data-estilo="${i}" aria-pressed="${i === d.estilo}">${t}</button>`).join("");
   $("colores").innerHTML = COLORES.map(([n, c], i) => `<button type="button" data-color="${i}" aria-label="${n}" aria-pressed="${i === d.color}" style="background:${c}"></button>`).join("");
   document.querySelectorAll(".paso").forEach(e => (e.hidden = +e.dataset.p !== paso));
@@ -112,7 +113,7 @@ const botonera = () => {
   $("seguir").hidden = paso === 3;
 };
 const ir = n => { paso = n; vista = n === 1 ? 2 : n === 3 ? 1 : 0; botonera(); previa(); };
-const pintar = () => { CAMPOS.forEach(k => ($(k).value = d[k])); planPintar(); capitulos(); botonera(); previa(); };
+const pintar = () => { CAMPOS.forEach(k => ($(k).value = d[k])); if ($("generar")) $("generar").textContent = d.gen && d.caps.some(c => !c.x.trim()) ? "Continuar donde quedó" : "Generar mi producto completo"; planPintar(); capitulos(); botonera(); previa(); };
 
 document.querySelector(".taller").addEventListener("input", e => {
   const t = e.target;
@@ -128,6 +129,7 @@ document.querySelector(".taller").addEventListener("click", e => {
   if (x.paso) ir(+x.paso);
   else if (x.vista) { vista = +x.vista; botonera(); previa(); }
   else if (x.color) { d.color = +x.color; vista = 0; guardar(); botonera(); previa(); }
+  else if (x.clase) { d.tipo = x.clase; guardar(); botonera(); capitulos(); previa(); }
   else if (x.estilo) { d.estilo = +x.estilo; vista = 0; guardar(); botonera(); previa(); }
   else if (x.sacar) { d.caps[x.sacar].img = ""; guardar(); capitulos(); previa(); }
   else if (x.subir) { const i = +x.subir; [d.caps[i - 1], d.caps[i]] = [d.caps[i], d.caps[i - 1]]; guardar(); capitulos(); previa(); }
@@ -162,38 +164,59 @@ fetch("api/generar").then(r => r.json()).then(r => { if (!r.activa) throw 0; $("
   $("generar").disabled = $("codigo").disabled = true;
   $("aviso-ia").textContent = "La generación automática todavía no está activada.";
 });
-let pisar = false;
+let pisar = false, generando = false;
+const pedir = async (cuerpo, aviso) => {
+  for (let intento = 0; ; intento++) {
+    const r = await fetch("api/generar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+    const j = await r.json().catch(() => ({ error: `El servidor falló (error ${r.status}).` }));
+    if (r.ok) return j;
+    if (![429, 500, 503, 504].includes(r.status) || intento === 2) throw new Error(j.error + (j.detalle ? ` Detalle: ${j.detalle}` : ""));
+    aviso("Gemini está ocupado. Reintento en 40 segundos…");
+    await new Promise(ok => setTimeout(ok, 40000));
+  }
+};
+const pendientes = () => d.gen && d.caps.some(c => !c.x.trim());
+const rotuloGenerar = () => ($("generar").textContent = pendientes() ? "Continuar donde quedó" : "Generar mi producto completo");
 $("generar").onclick = async () => {
   const aviso = t => ($("aviso-ia").textContent = t);
+  if (generando) return;
   if (!d.tema.trim()) { aviso("Primero escribí tu idea arriba."); return $("tema").focus(); }
-  if (d.caps.some(c => c.x.trim()) && !pisar) { pisar = true; return aviso("Ya tenés texto escrito. Tocá de nuevo para reemplazarlo."); }
-  pisar = false; $("generar").disabled = true; aviso("Pensando la estructura…");
+  const seguir = pendientes();
+  if (!seguir && d.caps.some(c => c.x.trim()) && !pisar) { pisar = true; return aviso("Ya tenés texto escrito. Tocá de nuevo para reemplazarlo."); }
+  pisar = false; generando = true; $("generar").disabled = true;
+  const trabajo = d, comun = () => ({ codigo: $("codigo").value, tipo: trabajo.tipo, tema: trabajo.tema, publico: trabajo.publico, logro: trabajo.logro });
   try {
-    const r = await fetch("api/generar", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ codigo: $("codigo").value, tipo: tipo()[0], tema: d.tema, publico: d.publico, logro: d.logro }) });
-    if (!r.ok) return aviso((await r.json().catch(() => ({}))).error || "No se pudo generar.");
-    const lector = r.body.getReader(), dec = new TextDecoder();
-    let todo = "";
-    for (;;) {
-      const { done, value } = await lector.read();
-      if (done) break;
-      todo += dec.decode(value, { stream: true });
-      aviso(`Escribiendo… ${todo.split(/\s+/).length.toLocaleString("es-AR")} palabras`);
+    if (!seguir) {
+      aviso("Armando el índice completo…");
+      const g = await pedir(comun(), aviso);
+      const caps = g.modulos.flatMap(m => m.lecciones.map(l => ({ m: m.nombre, t: l.titulo, o: l.objetivo, x: "" })));
+      if (!caps.length) throw new Error("Llegó un índice vacío. Probá de nuevo.");
+      if (d !== trabajo) return;
+      Object.assign(d, { titulo: g.titulo, publico: d.publico || g.publico, logro: d.logro || g.logro, extra: d.extra || g.extra, caps, gen: true });
+      pintar(); guardar();
     }
-    const falla = todo.indexOf("\n@@ERROR ");
-    if (falla >= 0) return aviso(todo.slice(falla + 9));
-    const g = JSON.parse(todo);
-    const caps = g.modulos.flatMap(m => m.lecciones.map(l => ({ m: m.nombre, t: l.titulo, o: l.objetivo, x: l.contenido, e: l.ejercicio, min: String(l.minutos) })));
-    if (!caps.length) throw 0;
-    Object.assign(d, { titulo: g.titulo, publico: d.publico || g.publico, logro: d.logro || g.logro, extra: d.extra || g.extra, caps });
-    pintar(); guardar(); ir(1); aviso("Listo. Revisalo y cambiá lo que quieras.");
-  } catch { aviso("Se cortó la generación. Probá de nuevo."); }
-  finally { $("generar").disabled = false; }
+    const nombres = [...new Set(d.caps.map(c => c.m || ""))];
+    const indice = nombres.map(m => `${m}: ${d.caps.filter(c => (c.m || "") === m).map(c => c.t).join("; ")}`).join("\n");
+    for (const [i, nombre] of nombres.entries()) {
+      const partes = d.caps.filter(c => (c.m || "") === nombre && !c.x.trim());
+      if (!partes.length) continue;
+      aviso(`Escribiendo ${i + 1} de ${nombres.length}: ${nombre}. No cierres la página.`);
+      const g = await pedir({ ...comun(), paso: "modulo", titulo: d.titulo, indice, nombre, lecciones: partes.map(c => ({ titulo: c.t, objetivo: c.o })) }, aviso);
+      if (d !== trabajo) return;
+      partes.forEach((c, k) => { const l = g.lecciones[k]; if (l) Object.assign(c, { x: l.contenido, e: l.ejercicio, min: String(l.minutos) }); });
+      capitulos(); previa(); guardar();
+    }
+    if (pendientes()) throw new Error("Quedaron partes sin escribir.");
+    d.gen = false; guardar(); ir(1);
+    aviso(`Listo: ${d.caps.length} partes y ${d.caps.reduce((t, c) => t + c.x.split(/\s+/).length, 0).toLocaleString("es-AR")} palabras. Revisalo antes de venderlo.`);
+  } catch (e) { aviso(`${e.message} Lo que ya se escribió quedó guardado.`); }
+  finally { generando = false; $("generar").disabled = false; rotuloGenerar(); }
 };
 $("proponer").onclick = () => {
   if (!d.tema.trim()) { $("aviso-idea").textContent = "Primero escribí sobre qué es tu producto."; $("tema").focus(); return; }
   if (d.caps.some(c => c.x.trim())) { $("aviso-idea").textContent = "Ya tenés texto escrito, así que no lo reemplacé."; return ir(1); }
-  d.caps = tipo()[3].map(t => ({ t, x: "", g: "" }));
+  d.caps = ESTRUCTURAS[d.tipo].flatMap(([m, partes]) => partes.map(t => ({ m, t, x: "" })));
+  d.gen = false;
   guardar(); capitulos(); ir(1);
 };
 let confirmar = false;
@@ -290,7 +313,7 @@ $("restaurar").onchange = async e => {
   } catch { $("estado2").textContent = "Ese archivo no es una copia de Forja."; }
   e.target.value = "";
 };
-$("temas").innerHTML = ESCUELA.map(([t, x, l], i) => `<details${i ? "" : " open"}><summary>${t}</summary><p>${x}</p><ul>${l.map(v => `<li>${v}</li>`).join("")}</ul></details>`).join("");
+$("temas").innerHTML = ESCUELA.map(([t, parrafos, pasos, ejemplo, tarea], i) => `<details${i ? "" : " open"}><summary>${i + 1}. ${t}</summary>${parrafos.map(v => `<p>${v}</p>`).join("")}<h4>Paso a paso</h4><ol>${pasos.map(v => `<li>${v}</li>`).join("")}</ol><h4>Ejemplo</h4><p>${ejemplo}</p><h4>Tu tarea</h4><p>${tarea}</p></details>`).join("");
 pintar();
 
 // Simulador de meta: cuentas simples sobre supuestos visibles
