@@ -1,22 +1,12 @@
 // Genera un producto completo con Gemini, por partes: primero el índice y después cada módulo.
 // Variables en Vercel:
 //   GEMINI_API_KEY (o GOOGLE_API_KEY)  clave de Google AI Studio
-//   FORJA_CODIGO_CREADOR y FORJA_CODIGO_PRO   códigos que dás a quien te paga cada plan
+// El plan y el cupo de cada persona salen de su cuenta (ver _base.js)
 //   GEMINI_MODEL    opcional: modelo que se prueba primero
-import { timingSafeEqual, createHash } from "node:crypto";
+import { base as bd, corto, json } from "./_base.js";
 
 const clave = () => (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
-const huella = s => createHash("sha256").update(String(s)).digest();
-const json = (datos, status = 200) => Response.json(datos, { status, headers: { "cache-control": "no-store" } });
-// Sin código es Gratis. Devuelve null si el código no existe
-const planDe = codigo => {
-  const c = corto(codigo, 100);
-  if (!c) return "gratis";
-  return [["pro", process.env.FORJA_CODIGO_PRO], ["creador", process.env.FORJA_CODIGO_CREADOR]]
-    .find(([, real]) => real && timingSafeEqual(huella(c), huella(real.trim())))?.[0] || null;
-};
 const MAX_MODULOS = { gratis: 5, creador: 30, pro: 100 };
-const corto = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 
 // Si un modelo no existe, está saturado o sin cupo, se prueba el siguiente
 const MODELOS = ["gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite"];
@@ -111,19 +101,30 @@ export async function POST(request) {
   if (!clave()) return json({ error: "La generación automática todavía no está activada." }, 503);
   let p;
   try { p = await request.json(); } catch { return json({ error: "Pedido no válido." }, 400); }
-  const plan = planDe(p?.codigo);
-  if (!plan) return json({ error: "Ese código no es correcto." }, 401);
-  if (p?.paso === "plan") return json({ plan });
-  if (p?.paso === "consulta" && plan !== "pro") return json({ error: "El asesor es parte del plan Pro." }, 403);
-  if (p?.tipo === "mentoria" && plan !== "pro") return json({ error: "Las mentorías son parte del plan Pro." }, 403);
-  if (p?.tipo === "plantillas" && plan === "gratis") return json({ error: "Las plantillas son parte del plan Creador." }, 403);
+  const token = corto(p?.token, 100);
+  const cuenta = await bd("cupo", { p_token: token });
+  if (cuenta.error) return json(cuenta, cuenta.sinSesion ? 401 : 503);
+  const plan = cuenta.plan;
+  if (p.paso === "consulta" && plan !== "pro") return json({ error: "El asesor es parte del plan Pro." }, 403);
+  if (p.tipo === "mentoria" && plan !== "pro") return json({ error: "Las mentorías son parte del plan Pro." }, 403);
+  if (p.tipo === "plantillas" && plan === "gratis") return json({ error: "Las plantillas son parte del plan Creador." }, 403);
+  // Se reserva el cupo antes de llamar a Gemini y se devuelve si falla
+  const conCupo = async (tipo, n, hacer) => {
+    const r = await bd("cupo", { p_token: token, p_tipo: tipo, p_n: n, p_cobrar: true });
+    if (r.error) return json(r, 403);
+    const salida = await hacer();
+    if (salida.falla && r.reserva) await bd("devolver", { p_token: token, p_reserva: r.reserva });
+    return salida.falla || json({ ...salida.datos, modelo: salida.modelo });
+  };
   if (p?.paso === "consulta") {
     const duda = corto(p.pregunta, 800);
     if (duda.length < 3) return json({ error: "Escribí tu pregunta." }, 400);
-    const r = await preguntar(`Sos asesor de alguien que está creando un producto digital en la web Forja.
+    return conCupo("parte", 1, async () => {
+      const r = await preguntar(`Sos asesor de alguien que está creando un producto digital en la web Forja.
 Su producto: ${corto(p.tipo, 30)}. Idea: ${corto(p.tema, 300) || "todavía no la definió"}. Para quién: ${corto(p.publico, 200) || "sin definir"}. Precio: ${corto(p.precio, 40) || "sin definir"}.
 Texto plano, sin markdown. Respondé su pregunta en menos de 350 palabras, con pasos concretos, un ejemplo aplicado a su idea y qué hacer hoy.\n\nPregunta: ${duda}`, null, p.modelo);
-    return r.falla || json({ respuesta: r.datos, modelo: r.modelo });
+      return r.falla ? r : { datos: { respuesta: r.datos }, modelo: r.modelo };
+    });
   }
   const tema = corto(p?.tema, 300);
   if (tema.length < 3) return json({ error: "Escribí tu idea." }, 400);
@@ -133,19 +134,18 @@ Texto plano, sin markdown. Respondé su pregunta en menos de 350 palabras, con p
   if (p.paso === "modulo") {
     const partes = (Array.isArray(p.lecciones) ? p.lecciones : []).slice(0, 6).map(l => ({ titulo: corto(l?.titulo, 150), objetivo: corto(l?.objetivo, 300) }));
     if (!partes.length) return json({ error: "Pedido no válido." }, 400);
-    const r = await preguntar(`${base}\nProducto: ${corto(p.titulo, 100)}\n\nÍndice completo, para no repetir temas:\n${corto(p.indice, 4000)}\n
+    return conCupo("parte", partes.length, () => preguntar(`${base}\nProducto: ${corto(p.titulo, 100)}\n\nÍndice completo, para no repetir temas:\n${corto(p.indice, 4000)}\n
 Escribí completo "${corto(p.nombre, 150)}". Devolvé estas partes, en este orden:\n${partes.map((l, i) => `${i + 1}. ${l.titulo} (objetivo: ${l.objetivo})`).join("\n")}\n
-${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo saber si salió bien. "minutos" es el tiempo estimado.`, MODULO, p.modelo);
-    return r.falla || json({ ...r.datos, modelo: r.modelo });
+${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo saber si salió bien. "minutos" es el tiempo estimado.`, MODULO, p.modelo));
   }
   // El índice grande se arma por tandas de hasta 10 módulos
   const entre = (v, max) => Math.min(max, Math.max(1, Math.trunc(Number(v)) || 1));
-  const cantidad = entre(p.cantidad, Math.min(10, MAX_MODULOS[plan])), por = entre(p.por, 20);
+  const cantidad = entre(p.cantidad, Math.min(10, MAX_MODULOS[plan])), por = entre(p.por, plan === "gratis" ? 5 : 20);
   const previos = corto(p.previos, 8000);
-  const r = await preguntar(`${base}\n\nEs ${forma}.
+  // Sin módulos previos es un producto nuevo y cuenta como una creación
+  return conCupo(previos ? null : "creacion", 0, () => preguntar(`${base}\n\nEs ${forma}.
 Escribí exactamente ${cantidad} módulos nuevos, con ${por} partes cada uno.
 ${previos ? `Ya existen estos módulos; continuá el recorrido sin repetirlos y con mayor profundidad:\n${previos}` : "Es el comienzo del recorrido."}
 ${p.cierre ? 'Después de esos, agregá un módulo llamado "Material extra" con: lista de control general, preguntas frecuentes, glosario y plan de acción de 30 días.' : ""}
-"titulo" tiene como máximo 60 caracteres. "extra" describe en una frase el material incluido.`, INDICE, p.modelo);
-  return r.falla || json({ ...r.datos, modelo: r.modelo });
+"titulo" tiene como máximo 60 caracteres. "extra" describe en una frase el material incluido.`, INDICE, p.modelo));
 }

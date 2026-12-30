@@ -150,3 +150,10 @@ main{background-color:#0a0a0a;background-image:
 .tamano{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tamano label{display:grid;gap:6px;margin:0}
 .guia{border-left:4px solid var(--coral);padding-left:14px;color:var(--suave);margin:0 0 8px;font-size:15px}
 .asesor textarea{margin:8px 0 14px;display:block;max-width:760px}.asesor label{display:block;margin-top:24px}#respuesta{max-width:76ch;margin-top:22px}
+.formu{display:grid;gap:10px;max-width:560px}.formu label{margin:0}
+dialog{border:1px solid var(--coral);border-radius:20px;background:#111;color:var(--texto);padding:0;width:min(440px,100% - 28px);max-height:92vh}
+dialog::backdrop{background:#000c}
+.cu{padding:26px;display:grid;gap:14px}.cu [hidden]{display:none}
+.cerrar{justify-self:end;background:none;border:0;font-size:28px;line-height:1;cursor:pointer;margin:-12px -10px -20px 0}
+.cambiar{display:flex;flex-wrap:wrap;gap:14px}.cambiar button{background:none;border:0;padding:6px 0;text-decoration:underline;cursor:pointer;color:var(--suave)}
+.codigo{font:600 22px/1.4 ui-monospace,monospace;word-break:break-all;border:1px dashed var(--coral);border-radius:12px;padding:14px;text-align:center;user-select:all}

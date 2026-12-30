@@ -117,7 +117,7 @@ const pintar = () => { CAMPOS.forEach(k => ($(k).value = d[k])); planPintar(); c
 
 document.querySelector(".taller").addEventListener("input", e => {
   const t = e.target;
-  if (t.type === "file" || ["codigo", "nmod", "nlec", "duda"].includes(t.id)) return;
+  if (t.type === "file" || ["nmod", "nlec", "duda", "cu-correo", "cu-clave", "cu-codigo", "c-correo", "c-mensaje"].includes(t.id)) return;
   if (CAMPOS.includes(t.id)) d[t.id] = t.value;
   else if (t.dataset.k) d.caps[t.dataset.i][t.dataset.k] = t.value;
   guardar(); previa();
@@ -163,24 +163,24 @@ $("carpeta").onclick = () => {
 // Generación automática
 fetch("api/generar").then(r => r.json()).then(r => {
   if (!r.activa) throw 0;
-  if ($("codigo").value) revisarCodigo();
 }).catch(() => {
-  $("generar").disabled = $("codigo").disabled = $("preguntar").disabled = true;
+  $("generar").disabled = $("preguntar").disabled = true;
   $("aviso-ia").textContent = "La generación automática todavía no está activada.";
 });
 let pisar = false, generando = false, modelo = "";
-// Planes. El límite Gratis se cuenta en este navegador; los pagos se validan con un código
+// El plan y el cupo salen de la cuenta; el servidor los controla
 const PLANES = {
   gratis: { nombre: "Gratis", mods: 5, tipos: ["guia", "curso"], estilos: false, imagenes: false, sumar: false, asesor: false },
   creador: { nombre: "Creador", mods: 30, tipos: ["guia", "curso", "plantillas", "otro"], estilos: true, imagenes: true, sumar: false, asesor: false },
   pro: { nombre: "Pro", mods: 100, tipos: ["guia", "curso", "plantillas", "mentoria", "otro"], estilos: true, imagenes: true, sumar: true, asesor: true },
 };
-let plan = "gratis";
-const usos = () => { try { return +localStorage.getItem("forja-usos") || 0; } catch { return 0; } };
-const sinCupo = () => plan === "gratis" && usos() >= 1;
+let plan = "gratis", token = "", cuenta = null;
+try { token = localStorage.getItem("forja-token") || ""; } catch {}
+const sinCupo = () => plan === "gratis" && cuenta?.creaciones >= 1;
 const aplicarPlan = () => {
   const p = PLANES[plan];
-  $("mi-plan").textContent = `Tu plan: ${p.nombre}. Hasta ${p.mods} módulos.${plan === "gratis" ? (sinCupo() ? " Ya usaste tu creación gratis." : " Tenés 1 creación gratis.") : ""}`;
+  $("mi-plan").textContent = cuenta ? `${cuenta.correo} · Plan ${p.nombre}. Hasta ${p.mods} módulos.${plan === "gratis" ? (sinCupo() ? " Ya usaste tu creación gratis." : " Tenés 1 creación gratis.") : ` Usaste ${cuenta.partes} de ${cuenta.tope} partes este mes.`}` : "Para generar, creá tu cuenta gratis con tu correo.";
+  $("abrir-cuenta").textContent = cuenta ? "Mi cuenta" : "Crear cuenta gratis";
   $("nmod").max = p.mods;
   if (+$("nmod").value > p.mods) $("nmod").value = p.mods;
   calcularTamano();
@@ -190,14 +190,65 @@ const aplicarPlan = () => {
   if (!p.estilos) d.estilo = 0;
   pintar(); rotuloGenerar();
 };
-const revisarCodigo = async () => {
-  try {
-    plan = (await pedir({ paso: "plan", codigo: $("codigo").value }, () => {})).plan;
-    try { localStorage.setItem("forja-codigo", $("codigo").value); } catch {}
-    $("aviso-ia").textContent = "";
-  } catch (e) { plan = "gratis"; $("aviso-ia").textContent = e.message; }
-  aplicarPlan();
+const cuentaApi = async cuerpo => {
+  const r = await fetch("api/cuenta", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+  const j = await r.json().catch(() => ({ error: `El servidor falló (error ${r.status}).` }));
+  if (!r.ok) throw Object.assign(new Error(j.error), { status: r.status });
+  return j;
 };
+const guardarToken = t => { token = t; try { t ? localStorage.setItem("forja-token", t) : localStorage.removeItem("forja-token"); } catch {} };
+const actualizarCuenta = async () => {
+  if (token) {
+    try { cuenta = await cuentaApi({ accion: "estado", token }); plan = cuenta.plan; }
+    catch (e) { if (e.status === 401) { guardarToken(""); cuenta = null; plan = "gratis"; } }
+  } else { cuenta = null; plan = "gratis"; }
+  aplicarPlan(); pintarCuenta();
+};
+let modo = "registrar";
+const TITULOS = { registrar: ["Creá tu cuenta gratis", "Crear cuenta"], entrar: ["Iniciá sesión", "Entrar"], recuperar: ["Recuperá tu contraseña", "Cambiar contraseña"] };
+const pintarCuenta = () => {
+  const nuevo = !$("cu-nuevo").hidden, dentro = !!cuenta && !nuevo;
+  $("cu-dentro").hidden = !dentro; $("cu-form").hidden = dentro || nuevo;
+  $("cu-titulo").textContent = nuevo ? "Cuenta creada" : dentro ? "Mi cuenta" : TITULOS[modo][0];
+  $("cu-datos").textContent = dentro ? $("mi-plan").textContent : "";
+  $("cu-enviar").textContent = TITULOS[modo][1];
+  $("cu-rec").hidden = modo !== "recuperar"; $("cu-codigo").required = modo === "recuperar";
+  $("cu-rotulo").textContent = modo === "entrar" ? "Contraseña" : modo === "recuperar" ? "Contraseña nueva (mínimo 8 caracteres)" : "Contraseña (mínimo 8 caracteres)";
+  $("cu-clave").autocomplete = modo === "entrar" ? "current-password" : "new-password";
+};
+const abrirCuenta = e => { e?.preventDefault(); $("cu-aviso").textContent = ""; pintarCuenta(); $("cuenta").showModal(); actualizarCuenta(); };
+$("abrir-cuenta").onclick = $("nav-cuenta").onclick = abrirCuenta;
+$("cu-cerrar").onclick = () => $("cuenta").close();
+$("cuenta").addEventListener("click", e => { const m = e.target.dataset.modo; if (m) { modo = m; $("cu-aviso").textContent = ""; pintarCuenta(); } });
+$("cu-form").onsubmit = async e => {
+  e.preventDefault();
+  $("cu-enviar").disabled = true; $("cu-aviso").textContent = "Un momento…";
+  try {
+    const r = await cuentaApi({ accion: modo, correo: $("cu-correo").value, clave: $("cu-clave").value, codigo: $("cu-codigo").value });
+    guardarToken(r.token); $("cu-form").reset(); $("cu-aviso").textContent = "";
+    if (r.codigo) { $("cu-ver").textContent = r.codigo; $("cu-nuevo").hidden = false; }
+    await actualizarCuenta();
+  } catch (err) { $("cu-aviso").textContent = err.message; }
+  $("cu-enviar").disabled = false;
+};
+$("cu-copiar").onclick = () => navigator.clipboard.writeText($("cu-ver").textContent).then(() => ($("cu-aviso").textContent = "Código copiado."), () => ($("cu-aviso").textContent = "Seleccioná el código y copialo a mano."));
+$("cu-listo").onclick = () => { $("cu-ver").textContent = ""; $("cu-nuevo").hidden = true; $("cuenta").close(); };
+$("cuenta").addEventListener("cancel", e => { if (!$("cu-nuevo").hidden) e.preventDefault(); });
+$("cu-salir").onclick = async () => { await cuentaApi({ accion: "salir", token }).catch(() => {}); guardarToken(""); modo = "entrar"; await actualizarCuenta(); };
+
+// Consultas
+const CONTACTO = { correo: "", whatsapp: "" }; // completar para mostrar contacto directo
+$("consulta").onsubmit = async e => {
+  e.preventDefault();
+  try { await cuentaApi({ accion: "consulta", correo: $("c-correo").value, mensaje: $("c-mensaje").value }); $("consulta").reset(); $("c-aviso").textContent = "Recibimos tu consulta. Te respondemos a tu correo."; }
+  catch (err) { $("c-aviso").textContent = err.message; }
+};
+for (const [dato, url, rotulo] of [[CONTACTO.correo, "mailto:", "Correo"], [CONTACTO.whatsapp, "https://wa.me/", "WhatsApp"]]) {
+  if (!dato) continue;
+  const a = Object.assign(document.createElement("a"), { href: url + dato, textContent: `${rotulo}: ${dato}`, className: "btn borde" });
+  $("c-directo").append(a, " ");
+}
+
 const pedir = async (cuerpo, aviso) => {
   for (let intento = 0; ; intento++) {
     const r = await fetch("api/generar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...cuerpo, modelo }) });
@@ -215,7 +266,7 @@ const rotuloGenerar = () => {
 };
 const cuantos = (id, max) => Math.min(max, Math.max(1, Math.trunc(+$(id).value) || 1));
 const calcularTamano = () => {
-  const m = cuantos("nmod", PLANES[plan].mods), l = cuantos("nlec", 20), pedidos = Math.ceil(m / Math.min(10, Math.ceil(60 / l))) + m * Math.ceil(l / 2);
+  const m = cuantos("nmod", PLANES[plan].mods), l = cuantos("nlec", plan === "gratis" ? 5 : 20), pedidos = Math.ceil(m / Math.min(10, Math.ceil(60 / l))) + m * Math.ceil(l / 2);
   $("calculo").textContent = `${m * l} partes en total.${pedidos > 20 ? " Es grande: puede tardar bastante; si se corta, se continúa donde quedó." : ""}`;
 };
 ["nmod", "nlec"].forEach(id => $(id).addEventListener("input", calcularTamano));
@@ -225,14 +276,15 @@ const generar = async sumar => {
   if (generando) return;
   if (!d.tema.trim()) { aviso("Primero escribí tu idea arriba."); return $("tema").focus(); }
   const seguir = sumar || pendientes();
+  if (!cuenta) return abrirCuenta();
   if (!PLANES[plan].tipos.includes(d.tipo)) return aviso("Ese tipo de producto no está en tu plan.");
   if (sumar && !PLANES[plan].sumar) return aviso("Sumar módulos es parte del plan Pro.");
   if (!seguir && sinCupo()) return aviso("El plan Gratis incluye 1 sola creación. Mirá los planes más abajo.");
   if (!seguir && d.caps.some(c => c.x.trim()) && !pisar) { pisar = true; return aviso("Ya tenés texto escrito. Tocá de nuevo para reemplazarlo."); }
   pisar = false; generando = true; $("generar").disabled = $("sumar").disabled = true;
-  if (!seguir) Object.assign(d, { caps: [], titulo: "", gen: true, faltan: cuantos("nmod", PLANES[plan].mods), por: cuantos("nlec", 20), cierre: true });
-  if (sumar) Object.assign(d, { caps: d.caps.filter(c => c.x.trim()), gen: true, faltan: cuantos("nmod", PLANES[plan].mods), por: cuantos("nlec", 20), cierre: false });
-  const trabajo = d, comun = () => ({ codigo: $("codigo").value, tipo: trabajo.tipo, tema: trabajo.tema, publico: trabajo.publico, logro: trabajo.logro });
+  if (!seguir) Object.assign(d, { caps: [], titulo: "", gen: true, faltan: cuantos("nmod", PLANES[plan].mods), por: cuantos("nlec", plan === "gratis" ? 5 : 20), cierre: true });
+  if (sumar) Object.assign(d, { caps: d.caps.filter(c => c.x.trim()), gen: true, faltan: cuantos("nmod", PLANES[plan].mods), por: cuantos("nlec", plan === "gratis" ? 5 : 20), cierre: false });
+  const trabajo = d, comun = () => ({ token, tipo: trabajo.tipo, tema: trabajo.tema, publico: trabajo.publico, logro: trabajo.logro });
   const carpetas = () => [...new Set(d.caps.map(c => c.m || ""))];
   try {
     while (d.faltan > 0) {
@@ -242,7 +294,6 @@ const generar = async sumar => {
       if (d !== trabajo) return;
       const caps = g.modulos.flatMap(m => m.lecciones.map(l => ({ m: m.nombre, t: l.titulo, o: l.objetivo, x: "" })));
       if (!caps.length) throw new Error("Llegó un índice vacío. Probá de nuevo.");
-      if (!d.caps.length && plan === "gratis") { try { localStorage.setItem("forja-usos", usos() + 1); } catch {} }
       d.caps.push(...caps); d.faltan -= cantidad;
       d.titulo ||= g.titulo; d.publico ||= g.publico; d.logro ||= g.logro; d.extra ||= g.extra;
       pintar(); guardar();
@@ -264,9 +315,8 @@ const generar = async sumar => {
     d.gen = false; guardar(); ir(1);
     aviso(`Listo: ${d.caps.length} partes y ${d.caps.reduce((t, c) => t + c.x.split(/\s+/).length, 0).toLocaleString("es-AR")} palabras. Revisalo antes de venderlo.`);
   } catch (e) { aviso(`${e.message} Lo que ya se escribió quedó guardado.`); }
-  finally { generando = false; $("generar").disabled = $("sumar").disabled = false; aplicarPlan(); $("aviso-ia").scrollIntoView({ block: "nearest" }); }
+  finally { generando = false; $("generar").disabled = $("sumar").disabled = false; aplicarPlan(); $("aviso-ia").scrollIntoView({ block: "nearest" }); actualizarCuenta(); }
 };
-$("codigo").addEventListener("change", revisarCodigo);
 $("generar").onclick = () => generar(false);
 $("sumar").onclick = () => generar(true);
 // Asesor
@@ -274,7 +324,7 @@ const preguntarAsesor = async duda => {
   if (!duda.trim()) return ($("respuesta").textContent = "Escribí tu pregunta.");
   $("preguntar").disabled = true; $("respuesta").textContent = "Pensando…";
   try {
-    const r = await pedir({ paso: "consulta", codigo: $("codigo").value, pregunta: duda, tipo: d.tipo, tema: d.tema, publico: d.publico, precio: d.precio }, t => ($("respuesta").textContent = t));
+    const r = await pedir({ paso: "consulta", token, pregunta: duda, tipo: d.tipo, tema: d.tema, publico: d.publico, precio: d.precio }, t => ($("respuesta").textContent = t));
     $("respuesta").textContent = r.respuesta;
   } catch (e) { $("respuesta").textContent = e.message; }
   $("preguntar").disabled = false;
@@ -448,6 +498,6 @@ $("usar").onclick = () => {
   $("crear").scrollIntoView();
 };
 elegir(elegido);
-try { $("codigo").value = localStorage.getItem("forja-codigo") || ""; } catch {}
 aplicarPlan();
+actualizarCuenta();
 }

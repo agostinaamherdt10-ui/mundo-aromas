@@ -15,7 +15,7 @@
 <header>
   <div class="wrap">
     <a class="logo" href="#inicio">Forja<i></i></a>
-    <nav aria-label="Principal"><a href="#meta">Mi meta</a><a href="#escuela">Aprendé</a><a href="#asesor">Asesor</a><a href="#planes">Planes</a><a href="#como">Cómo funciona</a><a href="#ideas">Qué podés crear</a></nav>
+    <nav aria-label="Principal"><a href="#meta">Mi meta</a><a href="#escuela">Aprendé</a><a href="#asesor">Asesor</a><a href="#planes">Planes</a><a href="#cuenta" id="nav-cuenta">Mi cuenta</a><a href="#como">Cómo funciona</a><a href="#ideas">Qué podés crear</a></nav>
     <a class="btn" href="#crear">Crear mi producto</a>
   </div>
 </header>
@@ -96,7 +96,7 @@
             <h3>Que se arme solo</h3>
             <p>Con tu idea se escriben el índice, cada lección a fondo, los ejercicios y el material extra. Tarda varios minutos: dejá la página abierta. Tu idea se envía a Google Gemini para escribirlo, así que no pongas datos personales. Revisá todo antes de venderlo.</p>
             <p id="mi-plan"></p>
-            <label for="codigo">¿Tenés un código de plan?</label><input id="codigo" type="password" autocomplete="off" placeholder="Dejalo vacío para usar Gratis">
+            <button type="button" class="btn borde" id="abrir-cuenta">Crear cuenta gratis</button>
             <div class="tamano">
               <label for="nmod">Cuántos módulos<input id="nmod" type="number" min="1" max="100" value="12"></label>
               <label for="nlec">Partes en cada uno<input id="nlec" type="number" min="1" max="20" value="5"></label>
@@ -177,6 +177,38 @@
     </div>
   </div>
 </section>
+<section class="sec" id="contacto">
+  <div class="wrap">
+    <div class="cab sube"><h2>¿Tenés una consulta?</h2><p>Escribinos y te respondemos a tu correo.</p></div>
+    <form id="consulta" class="formu">
+      <label for="c-correo">Tu correo</label><input id="c-correo" type="email" required maxlength="200" autocomplete="email">
+      <label for="c-mensaje">Tu consulta</label><textarea id="c-mensaje" required minlength="5" maxlength="2000" rows="4"></textarea>
+      <button class="btn">Enviar consulta</button>
+      <p id="c-aviso" role="status"></p>
+    </form>
+    <p id="c-directo"></p>
+  </div>
+</section>
+<dialog id="cuenta" aria-labelledby="cu-titulo">
+  <div class="cu">
+    <button type="button" class="cerrar" id="cu-cerrar" aria-label="Cerrar">×</button>
+    <h3 id="cu-titulo">Creá tu cuenta gratis</h3>
+    <div id="cu-dentro" hidden><p id="cu-datos"></p><button type="button" class="btn borde" id="cu-salir">Cerrar sesión</button></div>
+    <form id="cu-form" class="formu">
+      <label for="cu-correo">Correo</label><input id="cu-correo" type="email" required autocomplete="email">
+      <div id="cu-rec" hidden><label for="cu-codigo">Código de recuperación</label><input id="cu-codigo" autocomplete="off" placeholder="FORJA-..."></div>
+      <label for="cu-clave" id="cu-rotulo">Contraseña (mínimo 8 caracteres)</label><input id="cu-clave" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+      <button class="btn" id="cu-enviar">Crear cuenta</button>
+      <p class="cambiar"><button type="button" data-modo="registrar">Crear cuenta</button><button type="button" data-modo="entrar">Ya tengo cuenta</button><button type="button" data-modo="recuperar">Olvidé mi contraseña</button></p>
+    </form>
+    <div id="cu-nuevo" hidden>
+      <p><strong>Guardá este código ahora.</strong> Es la única forma de recuperar tu contraseña y no se vuelve a mostrar. Si perdés los dos, perdés el acceso a la cuenta.</p>
+      <p class="codigo" id="cu-ver"></p>
+      <button type="button" class="btn borde" id="cu-copiar">Copiar código</button> <button type="button" class="btn" id="cu-listo">Ya lo guardé</button>
+    </div>
+    <p id="cu-aviso" role="status"></p>
+  </div>
+</dialog>
 </main>
 <footer><div class="wrap"><strong>Forja</strong><span>Creá tu producto digital</span><a href="#inicio">Volver arriba</a></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
