@@ -148,3 +148,5 @@ main{background-color:#0a0a0a;background-image:
 .panel img,.venta img{max-width:100%;border-radius:10px;display:block}
 .temas{grid-template-columns:minmax(0,1fr)}.temas details{max-width:76ch}.temas p{margin:0 0 14px}.temas h4{margin:18px 0 8px;color:var(--coral)}.temas ol{margin:0 0 14px;padding-left:22px;list-style:decimal}
 .tamano{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tamano label{display:grid;gap:6px;margin:0}
+.guia{border-left:4px solid var(--coral);padding-left:14px;color:var(--suave);margin:0 0 8px;font-size:15px}
+.asesor textarea{margin:8px 0 14px;display:block;max-width:760px}.asesor label{display:block;margin-top:24px}#respuesta{max-width:76ch;margin-top:22px}

@@ -15,7 +15,7 @@
 <header>
   <div class="wrap">
     <a class="logo" href="#inicio">Forja<i></i></a>
-    <nav aria-label="Principal"><a href="#meta">Mi meta</a><a href="#escuela">Aprendé</a><a href="#planes">Planes</a><a href="#como">Cómo funciona</a><a href="#ideas">Qué podés crear</a></nav>
+    <nav aria-label="Principal"><a href="#meta">Mi meta</a><a href="#escuela">Aprendé</a><a href="#asesor">Asesor</a><a href="#planes">Planes</a><a href="#como">Cómo funciona</a><a href="#ideas">Qué podés crear</a></nav>
     <a class="btn" href="#crear">Crear mi producto</a>
   </div>
 </header>
@@ -87,6 +87,7 @@
         <div class="pestanas" id="pestanas" role="group" aria-label="Pasos"></div>
 
         <div class="paso" data-p="0">
+          <p class="guia">Paso 1: contá tu idea como se la contarías a un amigo. Cuanto más concreto seas sobre para quién es y qué va a lograr, mejor sale todo.</p>
           <span class="rotulo">¿Qué querés crear?</span><div class="pestanas" id="clases" role="group" aria-label="Tipo de producto"></div>
           <label for="tema">¿Sobre qué es tu producto?</label><input id="tema" placeholder="Organizar un emprendimiento de tortas">
           <label for="publico">¿Para quién es?</label><input id="publico" placeholder="Quienes venden tortas desde su casa">
@@ -109,6 +110,7 @@
         </div>
 
         <div class="paso" data-p="1" hidden>
+          <p class="guia">Paso 2: este es tu contenido. Leé cada parte, corregí lo que no sea cierto y sumá ejemplos tuyos. Eso es lo que nadie puede copiar.</p>
           <div id="capitulos"></div>
           <button type="button" class="btn borde" id="mas">Agregar parte</button>
           <button type="button" class="btn borde" id="carpeta">Agregar carpeta (módulo)</button>
@@ -116,6 +118,7 @@
         </div>
 
         <div class="paso" data-p="2" hidden>
+          <p class="guia">Paso 3: la presentación vende. Elegí estilo y color, poné un precio y contá tu experiencia real.</p>
           <label for="titulo">Título</label><input id="titulo" maxlength="70">
           <label for="autor">Tu nombre o marca</label><input id="autor" maxlength="50">
           <label for="precio">Precio</label><input id="precio" placeholder="$ 9.000">
@@ -128,6 +131,7 @@
         </div>
 
         <div class="paso" data-p="3" hidden>
+          <p class="guia">Paso 4: revisá la lista, descargá tu PDF y seguí el plan de lanzamiento, un paso por día.</p>
           <ul id="revision"></ul>
           <button type="button" class="btn" id="bajar">Descargar PDF</button>
           <button type="button" class="btn borde" id="copiar">Copiar texto de venta</button>
@@ -151,6 +155,15 @@
         <button type="button" class="enlace" id="borrar">Empezar de nuevo</button>
       </div>
     </div>
+  </div>
+</section>
+<section class="asesor sec" id="asesor">
+  <div class="wrap">
+    <div class="cab sube"><h2>Preguntale a tu asesor</h2><p>Responde con tu idea en mente. Usa inteligencia artificial: tomalo como orientación y no escribas datos personales.</p></div>
+    <div class="tipos" id="atajos"></div>
+    <label for="duda">Tu pregunta</label><textarea id="duda" rows="3" placeholder="No sé por dónde empezar…"></textarea>
+    <button type="button" class="btn" id="preguntar">Preguntar</button>
+    <p id="respuesta" class="hoja" role="status"></p>
   </div>
 </section>
 <section class="planes sec" id="planes">

@@ -39,33 +39,54 @@ Nada de respuestas simples ni genéricas: detalle, ejemplos con nombres y cantid
 Texto plano con párrafos separados por una línea en blanco. Sin markdown ni emojis; para listas usá guiones o números.
 No inventes estudios, testimonios ni experiencia del autor. No prometas ganancias ni resultados garantizados. Si el tema es de salud, legal o financiero, aclará cuándo consultar a un profesional.`;
 
+// Vercel corta a los 300 s: cada intento tiene su propio límite para alcanzar a probar otro modelo
 async function preguntar(pedido, esquema) {
-  let ultimo = { status: 502, detalle: "" };
+  let ultimo = { status: 504, detalle: "Sin respuesta a tiempo." };
+  const fin = Date.now() + 270000;
   for (const modelo of modelos()) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": clave() },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SISTEMA }] },
-        contents: [{ role: "user", parts: [{ text: pedido }] }],
-        generationConfig: { maxOutputTokens: 60000, responseMimeType: "application/json", responseJsonSchema: esquema },
-      }),
-    });
-    const cuerpo = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      ultimo = { status: r.status, detalle: `${modelo}: ${corto(cuerpo.error?.message, 220)}` };
-      console.error(ultimo);
-      if ([404, 429, 500, 503].includes(r.status)) continue;
-      break;
+    let conNivel = true;
+    for (;;) {
+      const queda = fin - Date.now();
+      if (queda < 15000) break;
+      let r, cuerpo;
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": clave() },
+          signal: AbortSignal.timeout(Math.min(queda, 140000)),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SISTEMA }] },
+            contents: [{ role: "user", parts: [{ text: pedido }] }],
+            generationConfig: { maxOutputTokens: 30000, ...(conNivel && { thinkingConfig: { thinkingLevel: "LOW" } }),
+              ...(esquema && { responseMimeType: "application/json", responseJsonSchema: esquema }) },
+          }),
+        });
+        cuerpo = await r.json();
+      } catch (e) {
+        ultimo = { status: 504, detalle: `${modelo}: tardó demasiado o se cortó.` };
+        console.error(ultimo, e.name);
+        break;
+      }
+      if (!r.ok) {
+        const mensaje = corto(cuerpo.error?.message, 220);
+        if (r.status === 400 && conNivel && /thinking/i.test(mensaje)) { conNivel = false; continue; }
+        ultimo = { status: r.status, detalle: `${modelo}: ${mensaje}` };
+        console.error(ultimo);
+        break;
+      }
+      const c = cuerpo.candidates?.[0];
+      try {
+        if (c?.finishReason !== "STOP") throw new Error(c?.finishReason || cuerpo.promptFeedback?.blockReason || "sin respuesta");
+        const salida = c.content.parts.filter(p => p.text && !p.thought).map(p => p.text).join("");
+        return { datos: esquema ? JSON.parse(salida) : salida };
+      } catch (e) {
+        ultimo = { status: 502, detalle: `${modelo}: respuesta incompleta (${corto(e.message, 80)})` };
+        console.error(ultimo);
+        break;
+      }
     }
-    const c = cuerpo.candidates?.[0];
-    try {
-      if (c?.finishReason !== "STOP") throw new Error(c?.finishReason || cuerpo.promptFeedback?.blockReason || "sin respuesta");
-      return { datos: JSON.parse(c.content.parts.filter(p => p.text && !p.thought).map(p => p.text).join("")) };
-    } catch (e) {
-      ultimo = { status: 502, detalle: `${modelo}: respuesta incompleta (${corto(e.message, 80)})` };
-      console.error(ultimo);
-    }
+    // La clave rechazada falla igual con cualquier modelo
+    if ([401, 403].includes(ultimo.status)) break;
   }
   const error = ultimo.status === 429 ? "Se llegó al límite gratis de Gemini. Esperá un rato y tocá continuar."
     : [400, 401, 403].includes(ultimo.status) ? "Google rechazó la clave o el pedido." : "Gemini no pudo responder esta vez.";
@@ -81,6 +102,14 @@ export async function POST(request) {
   let p;
   try { p = await request.json(); } catch { return json({ error: "Pedido no válido." }, 400); }
   if (process.env.FORJA_CODIGO && !timingSafeEqual(huella(p?.codigo), huella(process.env.FORJA_CODIGO))) return json({ error: "El código de acceso no es correcto." }, 401);
+  if (p?.paso === "consulta") {
+    const duda = corto(p.pregunta, 800);
+    if (duda.length < 3) return json({ error: "Escribí tu pregunta." }, 400);
+    const r = await preguntar(`Sos asesor de alguien que está creando un producto digital en la web Forja.
+Su producto: ${corto(p.tipo, 30)}. Idea: ${corto(p.tema, 300) || "todavía no la definió"}. Para quién: ${corto(p.publico, 200) || "sin definir"}. Precio: ${corto(p.precio, 40) || "sin definir"}.
+Respondé su pregunta en menos de 350 palabras, con pasos concretos, un ejemplo aplicado a su idea y qué hacer hoy.\n\nPregunta: ${duda}`);
+    return r.falla || json({ respuesta: r.datos });
+  }
   const tema = corto(p?.tema, 300);
   if (tema.length < 3) return json({ error: "Escribí tu idea." }, 400);
   const [forma, detalle] = TIPOS[p.tipo] || TIPOS.curso;

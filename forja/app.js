@@ -117,7 +117,7 @@ const pintar = () => { CAMPOS.forEach(k => ($(k).value = d[k])); planPintar(); c
 
 document.querySelector(".taller").addEventListener("input", e => {
   const t = e.target;
-  if (t.type === "file" || ["codigo", "nmod", "nlec"].includes(t.id)) return;
+  if (t.type === "file" || ["codigo", "nmod", "nlec", "duda"].includes(t.id)) return;
   if (CAMPOS.includes(t.id)) d[t.id] = t.value;
   else if (t.dataset.k) d.caps[t.dataset.i][t.dataset.k] = t.value;
   guardar(); previa();
@@ -161,7 +161,7 @@ $("carpeta").onclick = () => {
 
 // Generación automática
 fetch("api/generar").then(r => r.json()).then(r => { if (!r.activa) throw 0; $("con-codigo").hidden = !r.codigo; }).catch(() => {
-  $("generar").disabled = $("codigo").disabled = true;
+  $("generar").disabled = $("codigo").disabled = $("preguntar").disabled = true;
   $("aviso-ia").textContent = "La generación automática todavía no está activada.";
 });
 let pisar = false, generando = false;
@@ -182,7 +182,7 @@ const rotuloGenerar = () => {
 };
 const cuantos = (id, max) => Math.min(max, Math.max(1, Math.trunc(+$(id).value) || 1));
 const calcularTamano = () => {
-  const m = cuantos("nmod", 100), l = cuantos("nlec", 20), pedidos = Math.ceil(m / 10) + m * Math.ceil(l / 4);
+  const m = cuantos("nmod", 100), l = cuantos("nlec", 20), pedidos = Math.ceil(m / Math.min(10, Math.ceil(60 / l))) + m * Math.ceil(l / 2);
   $("calculo").textContent = `${m * l} partes en total, unas ${pedidos} consultas a Gemini.${pedidos > 20 ? " Es grande: puede llevar mucho tiempo y pasar el límite gratis del día. Se retoma donde quedó." : ""}`;
 };
 ["nmod", "nlec"].forEach(id => $(id).addEventListener("input", calcularTamano));
@@ -202,7 +202,7 @@ const generar = async sumar => {
   try {
     while (d.faltan > 0) {
       aviso(`Armando el índice: faltan ${d.faltan} módulos…`);
-      const cantidad = Math.min(10, d.faltan);
+      const cantidad = Math.min(10, d.faltan, Math.ceil(60 / d.por));
       const g = await pedir({ ...comun(), cantidad, por: d.por, previos: carpetas().join("; "), cierre: d.cierre && cantidad === d.faltan }, aviso);
       if (d !== trabajo) return;
       const caps = g.modulos.flatMap(m => m.lecciones.map(l => ({ m: m.nombre, t: l.titulo, o: l.objetivo, x: "" })));
@@ -214,7 +214,7 @@ const generar = async sumar => {
     const nombres = carpetas();
     for (const [i, nombre] of nombres.entries()) {
       for (;;) {
-        const partes = d.caps.filter(c => (c.m || "") === nombre && !c.x.trim()).slice(0, 4);
+        const partes = d.caps.filter(c => (c.m || "") === nombre && !c.x.trim()).slice(0, 2);
         if (!partes.length) break;
         aviso(`Escribiendo módulo ${i + 1} de ${nombres.length}: ${nombre}. No cierres la página.`);
         const indice = `${nombres.join("; ")}\nPartes de este módulo: ${d.caps.filter(c => (c.m || "") === nombre).map(c => c.t).join("; ")}`;
@@ -233,6 +233,19 @@ const generar = async sumar => {
 $("generar").onclick = () => generar(false);
 $("sumar").onclick = () => generar(true);
 rotuloGenerar();
+// Asesor
+const preguntarAsesor = async duda => {
+  if (!duda.trim()) return ($("respuesta").textContent = "Escribí tu pregunta.");
+  $("preguntar").disabled = true; $("respuesta").textContent = "Pensando…";
+  try {
+    const r = await pedir({ paso: "consulta", codigo: $("codigo").value, pregunta: duda, tipo: tipo()[0], tema: d.tema, publico: d.publico, precio: d.precio }, t => ($("respuesta").textContent = t));
+    $("respuesta").textContent = r.respuesta;
+  } catch (e) { $("respuesta").textContent = e.message; }
+  $("preguntar").disabled = false;
+};
+$("preguntar").onclick = () => preguntarAsesor($("duda").value);
+$("atajos").onclick = e => { if (e.target.dataset.duda) { $("duda").value = e.target.dataset.duda; preguntarAsesor(e.target.dataset.duda); } };
+$("atajos").innerHTML = ["¿Mi idea se puede vender?", "¿Cuánto debería cobrar?", "¿Cómo consigo mis primeros 10 compradores?", "¿Qué publico esta semana?", "¿Cómo grabo mi primera lección?"].map(t => `<button type="button" data-duda="${t}">${t}</button>`).join("");
 $("proponer").onclick = () => {
   if (!d.tema.trim()) { $("aviso-idea").textContent = "Primero escribí sobre qué es tu producto."; $("tema").focus(); return; }
   if (d.caps.some(c => c.x.trim())) { $("aviso-idea").textContent = "Ya tenés texto escrito, así que no lo reemplacé."; return ir(1); }
