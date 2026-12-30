@@ -236,6 +236,24 @@ $("cu-listo").onclick = () => { $("cu-ver").textContent = ""; $("cu-nuevo").hidd
 $("cuenta").addEventListener("cancel", e => { if (!$("cu-nuevo").hidden) e.preventDefault(); });
 $("cu-salir").onclick = async () => { await cuentaApi({ accion: "salir", token }).catch(() => {}); guardarToken(""); modo = "entrar"; await actualizarCuenta(); };
 
+// Pagos: pegar acá los enlaces públicos de pago de cada plan. Sin enlaces, se piden por el formulario
+const PAGOS = {
+  creador: { "Mercado Pago": "", PayPal: "" },
+  pro: { "Mercado Pago": "", PayPal: "" },
+};
+document.querySelectorAll(".pagar").forEach(caja => {
+  const nombre = PLANES[caja.dataset.plan].nombre;
+  const enlaces = Object.entries(PAGOS[caja.dataset.plan]).filter(([, url]) => url);
+  for (const [medio, url] of enlaces)
+    caja.append(Object.assign(document.createElement("a"), { href: url, target: "_blank", rel: "noopener", className: "btn", textContent: `Pagar con ${medio}` }));
+  const pedirlo = Object.assign(document.createElement("a"), { href: "#contacto", className: "btn borde", textContent: enlaces.length ? "Ya pagué, activar" : `Quiero ${nombre}` });
+  pedirlo.onclick = () => {
+    $("c-mensaje").value = `${enlaces.length ? "Ya pagué" : "Quiero"} el plan ${nombre}. El correo de mi cuenta es: ${cuenta?.correo || ""}`;
+    if (cuenta) $("c-correo").value = cuenta.correo;
+  };
+  caja.append(pedirlo);
+});
+
 // Consultas
 const CONTACTO = { correo: "forjaa.webb@gmail.com", whatsapp: "" }; // whatsapp: solo números, con código de país
 $("consulta").onsubmit = async e => {

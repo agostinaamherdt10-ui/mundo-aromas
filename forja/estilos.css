@@ -157,3 +157,4 @@ dialog::backdrop{background:#000c}
 .cerrar{justify-self:end;background:none;border:0;font-size:28px;line-height:1;cursor:pointer;margin:-12px -10px -20px 0}
 .cambiar{display:flex;flex-wrap:wrap;gap:14px}.cambiar button{background:none;border:0;padding:6px 0;text-decoration:underline;cursor:pointer;color:var(--suave)}
 .codigo{font:600 22px/1.4 ui-monospace,monospace;word-break:break-all;border:1px dashed var(--coral);border-radius:12px;padding:14px;text-align:center;user-select:all}
+.pagar{margin-top:auto;display:grid;gap:8px}.pagar .btn{text-align:center}
