@@ -2,104 +2,117 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Software a medida</title>
-<meta name="claude:search" content="Sitio web de venta de un estudio de software a medida, en español. La portada trae cuatro sistemas de muestra que funcionan: optimizador de corte para carpintería, historia clínica veterinaria, punto de venta de kiosco y red logística de gran empresa. Incluye buscador de rubros y formulario. Diseño formal con colores plenos que cambian por rubro. Landing page.">
+<title>Plim</title>
+<meta name="claude:search" content="Sitio de venta de Plim, un servicio que crea páginas web y software a medida. Presenta una página que se arma sola al bajar, los servicios, cuatro planes, el proceso de trabajo, preguntas frecuentes y un formulario de consulta. Diseño oscuro con animaciones al desplazarse. Landing page de agencia.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Desarrollo de software a medida para cualquier rubro y tamaño. Probá sistemas reales para carpintería, veterinaria, kiosco y gran empresa.">
-<meta property="og:title" content="Software a medida, del kiosco a la multinacional">
-<meta property="og:description" content="Elegí un rubro y usá el sistema. Funciona.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111315'/%3E%3Cpath d='M8 7v18M24 7v18M8 16h16' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E">
+<meta name="description" content="Plim crea tu página web y tu software a medida. Conocé los planes.">
+<meta property="og:title" content="Plim: tu web, hecha para vos">
+<meta property="og:description" content="Páginas web, tiendas y sistemas a medida.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0d14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ff6b4a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="estilos.css">
 </head>
-<body data-rubro="carpinteria">
-<header class="wrap">
-  <a class="logo" href="#inicio" data-nombre>Hilván</a>
-  <nav aria-label="Principal"><a href="#rubros">Rubros</a><a href="#ingenieria">Ingeniería</a><a href="#proceso">Proceso</a></nav>
-  <a class="btn claro" href="#contacto">Hablemos</a>
-</header>
-
-<main>
-<section class="hero" id="inicio">
-  <div class="wrap intro">
-    <h1>Software a medida, del kiosco a la multinacional</h1>
-    <p>Estudiamos cómo trabaja tu negocio y construimos el sistema que lo resuelve entero. No hace falta que nos creas: elegí un rubro y usalo.</p>
-  </div>
+<body>
+<header>
   <div class="wrap">
-    <div class="tabs" id="tabs" role="group" aria-label="Elegir un sistema de muestra"></div>
-    <div class="ventana">
-      <div class="barra"><strong id="app-nombre"></strong><span>Demo funcional con datos de ejemplo</span></div>
-      <div class="app" id="d-carpinteria"></div>
-      <div class="app" id="d-veterinaria" hidden></div>
-      <div class="app" id="d-kiosco" hidden></div>
-      <div class="app" id="d-empresa" hidden></div>
-    </div>
-    <p class="detras" id="detras"></p>
+    <a class="logo" href="#inicio"><span data-nombre>Plim</span><i></i></a>
+    <nav aria-label="Principal"><a href="#servicios">Qué hacemos</a><a href="#planes">Planes</a><a href="#proceso">Cómo trabajamos</a></nav>
+    <a class="btn" href="#contacto">Quiero mi web</a>
   </div>
-</section>
+  <b id="progreso"></b>
+</header>
+<main>
 
-<section class="wrap sec" id="rubros">
-  <div class="cab"><h2>¿Y para tu rubro?</h2><p>Cada actividad tiene un problema que ningún programa genérico termina de resolver. Empezamos por ese.</p></div>
-  <div class="buscador">
-    <div>
-      <label for="b-rubro">Buscá tu actividad</label>
-      <input id="b-rubro" type="search" placeholder="Por ejemplo: taller, hotel, campo" autocomplete="off">
-      <div class="lista" id="lista"></div>
-    </div>
-    <div class="ficha" id="ficha" aria-live="polite"></div>
+<section class="hero" id="inicio">
+  <div class="wrap">
+    <h1>Tu web, hecha para vos. No para cualquiera.</h1>
+    <p>Diseñamos y programamos páginas, tiendas y sistemas desde cero, según cómo trabaja tu negocio. Vos nos contás, nosotros la construimos.</p>
+    <div class="acciones"><a class="btn" href="#planes">Ver los planes</a><a class="btn borde" href="#armado">Mirá cómo se arma</a></div>
   </div>
+  <div class="cinta" aria-hidden="true"><div id="cinta"></div></div>
 </section>
 
-<section class="oscuro" id="ingenieria">
-  <div class="wrap sec">
-    <div class="cab"><h2>El mismo nivel de ingeniería para todos</h2><p>Lo que cambia entre un local y una corporación es la escala, no la calidad.</p></div>
-    <table class="stack">
-      <thead><tr><th></th><th>Un negocio</th><th>Una organización</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Lógica propia</th><td>Tus precios, tus reglas y tu forma de trabajar, sin adaptarte a un programa ajeno.</td><td>Optimización, simulación y reglas de negocio por país, unidad o canal.</td></tr>
-        <tr><th scope="row">Integraciones</th><td>Cobros, facturación electrónica, tienda online y WhatsApp.</td><td>ERP, CRM, data warehouse, identidad corporativa y sistemas heredados.</td></tr>
-        <tr><th scope="row">Seguridad</th><td>Usuarios con permisos, copias automáticas y datos cifrados.</td><td>Inicio de sesión único, segregación de funciones y auditoría de cada cambio.</td></tr>
-        <tr><th scope="row">Continuidad</th><td>Sigue funcionando si se corta internet y sincroniza al volver.</td><td>Alta disponibilidad, monitoreo y plan de recuperación.</td></tr>
-        <tr><th scope="row">Puesta en marcha</th><td>Carga de tus planillas y capacitación en el local.</td><td>Piloto, migración por etapas y convivencia con el sistema actual.</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section class="wrap sec" id="proceso">
-  <div class="cab"><h2>Sabés qué recibís en cada etapa</h2><p>Cada una termina con algo concreto que revisás y aprobás.</p></div>
-  <ol class="etapas">
-    <li><h3>Diagnóstico</h3><p>Vemos el trabajo real, con quienes lo hacen.</p><b>Recibís: mapa de procesos y prioridades</b></li>
-    <li><h3>Diseño</h3><p>Prototipo navegable, arquitectura, plazo y precio.</p><b>Recibís: prototipo y propuesta cerrada</b></li>
-    <li><h3>Desarrollo</h3><p>Avances periódicos sobre un entorno de prueba tuyo.</p><b>Recibís: versiones usables</b></li>
-    <li><h3>Implementación</h3><p>Migración, pruebas con datos reales y capacitación.</p><b>Recibís: sistema en producción</b></li>
-    <li><h3>Evolución</h3><p>Monitoreo, soporte y mejoras según el uso.</p><b>Recibís: plan de mejoras</b></li>
-  </ol>
-</section>
-
-<section class="color" id="contacto">
-  <div class="wrap sec dos">
-    <div><h2>Contanos cómo trabajás hoy</h2><p>Con el problema alcanza. La solución técnica es nuestra parte.</p><ul id="directo"></ul></div>
-    <form id="form">
-      <label for="f-nombre">Nombre</label><input id="f-nombre" autocomplete="name" required>
-      <div class="par">
-        <div><label for="f-rubro">Rubro</label><input id="f-rubro" required></div>
-        <div><label for="f-escala">Tamaño</label><select id="f-escala"><option>Trabajo solo</option><option>Hasta 10 personas</option><option>De 11 a 100 personas</option><option>Más de 100 personas</option></select></div>
+<section class="armado" id="armado">
+  <div class="pegado">
+    <div class="wrap">
+      <div class="relato">
+        <h2>Así nace tu página</h2>
+        <ol id="pasos">
+          <li><h3>La estructura</h3><p>Primero se ordena qué tiene que ver una persona y en qué orden.</p></li>
+          <li><h3>Tu identidad</h3><p>Colores, letras e imágenes propias, para que se note que es tuya.</p></li>
+          <li><h3>El contenido</h3><p>Textos claros que explican qué ofrecés y por qué elegirte.</p></li>
+          <li><h3>Las funciones</h3><p>Ventas, turnos, pagos o consultas: lo que tu negocio necesite.</p></li>
+          <li><h3>Publicada</h3><p>En internet, adaptada a celular y lista para recibir clientes.</p></li>
+        </ol>
       </div>
-      <label for="f-mensaje">¿Qué querés resolver?</label><textarea id="f-mensaje" rows="4" required></textarea>
+      <div class="navegador" id="nav-demo" data-paso="0" aria-hidden="true">
+        <div class="barra"><i></i><i></i><i></i><span>tunegocio.com</span><em>En línea</em></div>
+        <div class="pag">
+          <div class="p-menu"><b>Tu marca</b><s></s><s></s><s></s></div>
+          <div class="p-tapa"><div><strong>Tu negocio, como se merece</strong><small>Lo que hacés, contado en una línea.</small><u>Comprar ahora</u></div><div class="p-foto"></div></div>
+          <div class="p-fila"><div></div><div></div><div></div></div>
+          <div class="p-aviso">Nuevo pedido recibido</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="servicios sec" id="servicios">
+  <div class="wrap">
+    <h2 class="sube">Qué podemos hacer por vos</h2>
+    <ul id="lista-servicios"></ul>
+  </div>
+</section>
+
+<section class="planes sec" id="planes">
+  <div class="wrap">
+    <div class="cab sube"><h2>Elegí por dónde empezar</h2><p>Cada plan es una base. Lo ajustamos a lo que tu negocio necesita y podés crecer al siguiente cuando quieras.</p></div>
+    <div class="grilla" id="grilla"></div>
+  </div>
+</section>
+
+<section class="proceso sec" id="proceso">
+  <div class="wrap">
+    <h2 class="sube">Cómo trabajamos juntos</h2>
+    <ol class="linea">
+      <li class="sube"><h3>Nos contás</h3><p>Una charla sobre tu negocio y lo que querés lograr. No hace falta saber de tecnología.</p></li>
+      <li class="sube"><h3>Te proponemos</h3><p>Qué vamos a hacer, en cuánto tiempo y a qué precio, por escrito.</p></li>
+      <li class="sube"><h3>Lo construimos</h3><p>Ves avances y pedís cambios antes de que esté terminado.</p></li>
+      <li class="sube"><h3>Lo publicamos</h3><p>Queda funcionando y te explicamos cómo usarlo.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="faq sec">
+  <div class="wrap dos">
+    <h2 class="sube">Dudas frecuentes</h2>
+    <div class="sube">
+      <details><summary>No sé nada de computación, ¿igual puedo?</summary><p>Sí. Nosotros nos encargamos de todo lo técnico. Vos solo contás cómo es tu negocio.</p></details>
+      <details><summary>¿Cuánto tarda?</summary><p>Depende del plan y de las funciones. El plazo se acuerda por escrito antes de empezar.</p></details>
+      <details><summary>¿Se va a ver bien en el celular?</summary><p>Sí. Se diseña primero pensando en el teléfono, que es donde más se mira.</p></details>
+      <details><summary>¿Puedo pedir algo que no está en los planes?</summary><p>Claro. Los planes son un punto de partida; contanos tu idea y armamos la propuesta.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="contacto sec" id="contacto">
+  <div class="wrap dos">
+    <div class="sube"><h2>Hagamos la tuya</h2><p>Contanos qué tenés en mente y te respondemos con una propuesta.</p><ul id="directo"></ul></div>
+    <form id="form" class="sube">
+      <label for="f-nombre">Nombre</label><input id="f-nombre" autocomplete="name" required>
+      <label for="f-negocio">Tu negocio o empresa</label><input id="f-negocio" autocomplete="organization">
+      <label for="f-plan">Plan que te interesa</label><select id="f-plan"></select>
+      <label for="f-mensaje">¿Qué necesitás?</label><textarea id="f-mensaje" rows="4" required></textarea>
       <div class="envios" id="envios"></div>
       <p id="estado" role="status"></p>
     </form>
   </div>
 </section>
 </main>
-<footer class="oscuro"><div class="wrap"><strong data-nombre>Hilván</strong><span>Software a medida</span><a href="#inicio">Volver arriba</a></div></footer>
+<footer><div class="wrap"><strong data-nombre>Plim</strong><span>Páginas web y software a medida</span><a href="#inicio">Volver arriba</a></div></footer>
 <script src="config.js"></script>
-<script src="demos/base.js"></script>
-<script src="demos/carpinteria.js"></script>
-<script src="demos/veterinaria.js"></script>
-<script src="demos/kiosco.js"></script>
-<script src="demos/empresa.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

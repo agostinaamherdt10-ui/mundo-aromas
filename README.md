@@ -1,11 +1,6 @@
-# Web de software a medida
+# Plim: páginas web y software a medida
 
-Sitio estático, sin instalación ni compilación: abrir `index.html` en el navegador.
+Sitio estático, sin compilación: abrir `index.html`.
 
-- `config.js`: nombre del negocio, WhatsApp y correo. Los botones de envío aparecen al completarlos.
-- `index.html`: textos.
-- `demos/`: los cuatro sistemas de muestra. Enlaces directos: `#carpinteria`, `#veterinaria`, `#kiosco`, `#empresa`.
-- `app.js`: rubros, formulario y navegación.
-- `estilos.css`: colores y diseño.
-
-El formulario no guarda datos en un servidor: abre WhatsApp o el correo con la consulta ya escrita.
+- `config.js`: nombre, WhatsApp, correo y precios de los planes.
+- `index.html`: textos. `app.js`: servicios, planes y animaciones. `estilos.css`: diseño.
