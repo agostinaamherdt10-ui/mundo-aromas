@@ -87,3 +87,17 @@ legend{font-size:14px;color:var(--suave);padding-inline:6px}
 input,textarea{width:100%;min-height:50px;background:#181818;border:1px solid #777777;border-radius:8px;padding:10px 14px}
 textarea{resize:vertical}
 .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.meta{background:var(--azul)}
+.meta h3{margin:40px 0 14px}.meta .cab p{color:#d9f2e8}
+.monto{display:block}.monto output{font-size:clamp(48px,10vw,120px);font-weight:600;letter-spacing:-.05em;line-height:1;color:var(--coral)}.monto span{font-size:22px}
+input[type=range]{width:100%;height:44px;min-height:44px;padding:0;background:none;border:0;accent-color:var(--coral);cursor:grab}
+.extremos{display:flex;justify-content:space-between;font-size:15px}
+.tipos{display:flex;flex-wrap:wrap;gap:8px}.tipos button{min-height:48px;padding:8px 20px;border-radius:99px;border:1px solid #ffffff66;background:none;cursor:pointer}
+.tipos [aria-pressed=true]{background:#fff;color:#0a0a0a;border-color:#fff}
+.campos{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px;margin-top:24px;align-items:end}
+.campos input{background:var(--noche);margin-top:6px}
+.cuentas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px;border-block:1px solid #ffffff55;padding-block:22px}
+.cuentas b{display:block;font-size:clamp(28px,5vw,60px);letter-spacing:-.04em;line-height:1.1}
+.meta .linea{margin-top:0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.meta .linea h3{margin:0}.meta .linea p{color:#d9f2e8}
+.nota{margin:28px 0;font-size:15px;max-width:70ch}
+@media(max-width:700px){.campos,.cuentas{grid-template-columns:minmax(0,1fr)}}

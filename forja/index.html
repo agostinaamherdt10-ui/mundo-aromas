@@ -15,7 +15,7 @@
 <header>
   <div class="wrap">
     <a class="logo" href="#inicio">Forja<i></i></a>
-    <nav aria-label="Principal"><a href="#como">Cómo funciona</a><a href="#ideas">Qué podés crear</a></nav>
+    <nav aria-label="Principal"><a href="#meta">Mi meta</a><a href="#como">Cómo funciona</a><a href="#ideas">Qué podés crear</a></nav>
     <a class="btn" href="#crear">Crear mi producto</a>
   </div>
 </header>
@@ -24,9 +24,30 @@
   <div class="wrap">
     <h1>Lo que sabés puede ser tu próximo producto.</h1>
     <p>Armá una guía, ponele precio y llevate el PDF y el texto para venderla. Paso a paso y sin saber diseño.</p>
-    <div class="acciones"><a class="btn" href="#crear">Empezar ahora</a><a class="btn borde" href="#como">Ver cómo funciona</a></div>
+    <div class="acciones"><a class="btn" href="#meta">Calcular mi meta</a><a class="btn borde" href="#como">Ver cómo funciona</a></div>
   </div>
   <div class="cinta" aria-hidden="true"><div id="cinta"></div></div>
+</section>
+
+<section class="meta sec" id="meta">
+  <div class="wrap">
+    <div class="cab sube"><h2>¿Cuánto querés ganar por mes?</h2><p>Mové la barra y mirá cuánto tendrías que vender. No es de un día para el otro: lleva tiempo y constancia.</p></div>
+    <label class="monto" for="objetivo"><output id="monto"></output> <span>por mes</span></label>
+    <input type="range" id="objetivo" min="500" max="40000" step="500" value="2000">
+    <div class="extremos"><span>US$ 500</span><span>US$ 40.000</span></div>
+    <h3>¿Qué querés vender?</h3>
+    <div class="tipos" id="tipos" role="group" aria-label="Tipo de producto"></div>
+    <div class="campos">
+      <div><label for="idea">Tu idea, con tus palabras</label><input id="idea" placeholder="Un curso de maquillaje para principiantes"></div>
+      <div><label for="valor">Precio por venta (US$)</label><input id="valor" type="number" min="1"></div>
+      <div><label for="conv">Compran de cada 100 visitas</label><input id="conv" type="number" min="0.1" step="0.1" value="1"></div>
+    </div>
+    <div class="cuentas" id="cuentas" aria-live="polite"></div>
+    <h3>Tu camino, por etapas</h3>
+    <ol class="linea" id="camino"></ol>
+    <p class="nota">Es una cuenta, no una promesa de ingresos. El precio y el porcentaje de compra son supuestos que podés cambiar, y no se descuentan impuestos, comisiones ni publicidad.</p>
+    <button type="button" class="btn" id="usar">Crear este producto</button>
+  </div>
 </section>
 
 <section class="como sec" id="como">
@@ -56,9 +77,9 @@
         <div class="pestanas" id="pestanas" role="group" aria-label="Pasos"></div>
 
         <div class="paso" data-p="0">
-          <label for="tema">¿Sobre qué es tu guía?</label><input id="tema" placeholder="Organizar un emprendimiento de tortas">
+          <label for="tema">¿Sobre qué es tu producto?</label><input id="tema" placeholder="Organizar un emprendimiento de tortas">
           <label for="publico">¿Para quién es?</label><input id="publico" placeholder="Quienes venden tortas desde su casa">
-          <label for="logro">¿Qué va a lograr quien la lea?</label><input id="logro" placeholder="Saber cuánto cobrar cada pedido">
+          <label for="logro">¿Qué va a lograr quien lo compre?</label><input id="logro" placeholder="Saber cuánto cobrar cada pedido">
           <button type="button" class="btn" id="proponer">Proponer índice</button>
           <p id="aviso-idea" role="status"></p>
         </div>

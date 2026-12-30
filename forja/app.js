@@ -4,7 +4,16 @@ const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"
 const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const COLORES = [["Esmeralda", "#05503c"], ["Frambuesa", "#a3104f"], ["Rojo", "#a31621"], ["Oliva", "#4a5409"], ["Negro", "#121212"]];
 const PASOS = ["Idea", "Contenido", "Presentación", "Lanzar"], VISTAS = ["Tapa", "Página de venta", "Contenido"];
-const vacio = () => ({ tema: "", publico: "", logro: "", titulo: "", autor: "", precio: "", pago: "", color: 0, caps: [{ t: "", x: "" }] });
+// [nombre, precio inicial en US$ (supuesto, editable), unidad, índice propuesto]
+const TIPOS = {
+  guia: ["Guía o ebook", 15, "Capítulo", ["Antes de empezar", "El error más común", "Lo que necesitás", "Paso a paso", "Tu plan de acción"]],
+  curso: ["Curso", 60, "Lección", ["Bienvenida y objetivo", "Las bases", "La técnica paso a paso", "Práctica guiada", "Proyecto final"]],
+  plantillas: ["Pack de plantillas", 25, "Plantilla", ["Cómo usar el pack", "Plantilla principal", "Plantilla de seguimiento", "Ejemplo completo"]],
+  mentoria: ["Mentoría", 150, "Sesión", ["Diagnóstico", "Plan a medida", "Acompañamiento", "Revisión de resultados"]],
+  otro: ["Otra cosa", 30, "Parte", ["De qué se trata", "Qué incluye", "Cómo se usa", "Próximos pasos"]],
+};
+const tipo = () => TIPOS[d.tipo] || TIPOS.guia;
+const vacio = () => ({ tipo: "guia", tema: "", publico: "", logro: "", titulo: "", autor: "", precio: "", pago: "", color: 0, caps: [{ t: "", x: "" }] });
 let d = vacio(), paso = 0, vista = 0;
 try { d = { ...d, ...JSON.parse(localStorage.getItem("lanzo")) }; } catch {}
 const guardar = () => { try { localStorage.setItem("lanzo", JSON.stringify(d)); } catch {} };
@@ -20,24 +29,24 @@ $("lista-ideas").innerHTML = [
   ["Emprendimientos", "Cómo organizar stock, pedidos y cobros."],
 ].map(i => `<li class="sube"><h3>${i[0]}</h3><p>${i[1]}</p></li>`).join("");
 
-const titulo = () => d.titulo.trim() || d.tema.trim() || "Tu guía";
+const titulo = () => d.titulo.trim() || d.tema.trim() || "Tu producto";
 const escritos = () => d.caps.filter(c => c.t.trim() || c.x.trim());
 const enlaceSeguro = () => /^https:\/\/\S+$/.test(d.pago.trim()) ? d.pago.trim() : "";
-const textoVenta = () => [titulo(), d.logro && `Con esta guía vas a lograr: ${d.logro}.`, d.publico && `Pensada para: ${d.publico}.`,
+const textoVenta = () => [titulo(), d.logro && `Vas a lograr: ${d.logro}.`, d.publico && `Pensada para: ${d.publico}.`,
   escritos().length ? "Qué incluye:\n" + escritos().map(c => "- " + (c.t || "Sin título")).join("\n") : "",
   d.precio && `Precio: ${d.precio}`, enlaceSeguro() && `Comprala acá: ${enlaceSeguro()}`].filter(Boolean).join("\n\n");
 
 const previa = () => {
   const c = COLORES[d.color] ? COLORES[d.color][1] : COLORES[0][1], p = $("previa");
   if (vista === 0) p.innerHTML = `<div class="tapa" style="background:${c}"><span>${esc(d.publico)}</span><strong>${esc(titulo())}</strong><span>${esc(d.autor || "Tu nombre")}</span></div>`;
-  else if (vista === 1) p.innerHTML = `<div class="venta"><h3>${esc(titulo())}</h3><p>${d.logro ? "Con esta guía vas a lograr: " + esc(d.logro) + "." : "Completá qué va a lograr quien la lea."}</p>${d.publico ? `<h4>Para quién es</h4><p>${esc(d.publico)}</p>` : ""}${escritos().length ? `<h4>Qué incluye</h4><ol>${escritos().map(x => `<li>${esc(x.t || "Sin título")}</li>`).join("")}</ol>` : ""}<p class="precio">${esc(d.precio || "Tu precio")}</p>${enlaceSeguro() ? `<a class="btn" style="background:${c};border-color:${c}" href="${esc(enlaceSeguro())}" target="_blank" rel="noopener">Comprar</a>` : "<p>El botón de compra aparece al agregar tu enlace de pago.</p>"}</div>`;
+  else if (vista === 1) p.innerHTML = `<div class="venta"><h3>${esc(titulo())}</h3><p>${d.logro ? "Vas a lograr: " + esc(d.logro) + "." : "Completá qué va a lograr quien la lea."}</p>${d.publico ? `<h4>Para quién es</h4><p>${esc(d.publico)}</p>` : ""}${escritos().length ? `<h4>Qué incluye</h4><ol>${escritos().map(x => `<li>${esc(x.t || "Sin título")}</li>`).join("")}</ol>` : ""}<p class="precio">${esc(d.precio || "Tu precio")}</p>${enlaceSeguro() ? `<a class="btn" style="background:${c};border-color:${c}" href="${esc(enlaceSeguro())}" target="_blank" rel="noopener">Comprar</a>` : "<p>El botón de compra aparece al agregar tu enlace de pago.</p>"}</div>`;
   else p.innerHTML = `<div class="venta">${escritos().map(x => `<h4>${esc(x.t || "Sin título")}</h4><p class="hoja">${esc(x.x)}</p>`).join("") || "<p>Todavía no hay capítulos escritos.</p>"}</div>`;
-  const falta = [["Título o tema", titulo() !== "Tu guía"], ["Para quién es", d.publico.trim()], ["Al menos tres capítulos escritos", d.caps.filter(x => x.t.trim() && x.x.trim().length > 40).length >= 3], ["Firma", d.autor.trim()], ["Precio", d.precio.trim()]];
+  const falta = [["Título o tema", titulo() !== "Tu producto"], ["Para quién es", d.publico.trim()], ["Al menos tres partes escritas", d.caps.filter(x => x.t.trim() && x.x.trim().length > 40).length >= 3], ["Firma", d.autor.trim()], ["Precio", d.precio.trim()]];
   $("revision").innerHTML = falta.map(([t, ok]) => `<li class="${ok ? "" : "falta"}">${t}${ok ? "" : " (falta)"}</li>`).join("");
   $("bajar").disabled = !d.caps.some(x => x.x.trim());
 };
 const capitulos = () => {
-  $("capitulos").innerHTML = d.caps.map((c, i) => `<fieldset><legend>Capítulo ${i + 1}</legend><input data-i="${i}" data-k="t" aria-label="Título del capítulo ${i + 1}" placeholder="Título" value="${esc(c.t)}"><textarea data-i="${i}" data-k="x" rows="5" aria-label="Texto del capítulo ${i + 1}" placeholder="${esc(c.g || "Escribí este capítulo con tus palabras")}">${esc(c.x)}</textarea><button type="button" class="enlace" data-quitar="${i}">Quitar capítulo</button></fieldset>`).join("");
+  $("capitulos").innerHTML = d.caps.map((c, i) => `<fieldset><legend>${tipo()[2]} ${i + 1}</legend><input data-i="${i}" data-k="t" aria-label="Título del capítulo ${i + 1}" placeholder="Título" value="${esc(c.t)}"><textarea data-i="${i}" data-k="x" rows="5" aria-label="Texto del capítulo ${i + 1}" placeholder="${esc(c.g || "Escribí este capítulo con tus palabras")}">${esc(c.x)}</textarea><button type="button" class="enlace" data-quitar="${i}">Quitar</button></fieldset>`).join("");
 };
 const botonera = () => {
   $("pestanas").innerHTML = PASOS.map((t, i) => `<button type="button" data-paso="${i}" aria-pressed="${i === paso}">${i + 1}. ${t}</button>`).join("");
@@ -73,15 +82,9 @@ $("atras").onclick = () => ir(Math.max(0, paso - 1));
 $("seguir").onclick = () => ir(Math.min(3, paso + 1));
 $("mas").onclick = () => { d.caps.push({ t: "", x: "" }); guardar(); capitulos(); previa(); };
 $("proponer").onclick = () => {
-  if (!d.tema.trim()) { $("aviso-idea").textContent = "Primero escribí sobre qué es tu guía."; $("tema").focus(); return; }
+  if (!d.tema.trim()) { $("aviso-idea").textContent = "Primero escribí sobre qué es tu producto."; $("tema").focus(); return; }
   if (d.caps.some(c => c.x.trim())) { $("aviso-idea").textContent = "Ya tenés texto escrito, así que no lo reemplacé."; return ir(1); }
-  d.caps = [
-    ["Antes de empezar", "Para quién es esta guía y qué va a poder hacer al terminarla."],
-    ["El error más común", "Qué suele salir mal y por qué."],
-    ["Lo que necesitás", "Materiales, herramientas o datos a tener a mano."],
-    ["Paso a paso", "Cómo se hace, en orden y con un ejemplo real tuyo."],
-    ["Tu plan de acción", "Qué hacer esta semana para aplicarlo."],
-  ].map(([t, g]) => ({ t, x: "", g }));
+  d.caps = tipo()[3].map(t => ({ t, x: "", g: "" }));
   guardar(); capitulos(); ir(1);
 };
 let confirmar = false;
@@ -136,4 +139,38 @@ if (!quieto && "IntersectionObserver" in window) {
   document.querySelectorAll(".sube").forEach(e => ver.observe(e));
 }
 pintar();
+
+// Simulador de meta: cuentas simples sobre supuestos visibles
+let elegido = TIPOS[d.tipo] ? d.tipo : "guia";
+const n = v => Math.ceil(v).toLocaleString("es-AR");
+const calcular = () => {
+  const meta = +$("objetivo").value, precio = +$("valor").value, conv = +$("conv").value;
+  $("monto").textContent = "US$ " + meta.toLocaleString("es-AR");
+  $("objetivo").setAttribute("aria-valuetext", $("monto").textContent + " por mes");
+  if (!(precio > 0 && conv > 0 && conv <= 100)) { $("cuentas").innerHTML = "<p>Completá un precio y un porcentaje válidos.</p>"; $("camino").innerHTML = ""; return; }
+  const ventas = Math.ceil(meta / precio), visitas = ventas * 100 / conv;
+  $("cuentas").innerHTML = [["Ventas por mes", n(ventas)], ["Ventas por día", ventas < 30 ? "menos de 1" : n(ventas / 30)], ["Visitas por mes", n(visitas)]].map(([t, v]) => `<div>${t}<b>${v}</b></div>`).join("");
+  const etapas = [["Primera venta", "Que una persona que no conocés pague. Prueba que la idea interesa.", 1]];
+  if (meta > 500) etapas.push(["US$ 500", "Ajustás el producto con lo que te dicen los primeros compradores.", Math.ceil(500 / precio)]);
+  if (meta / 4 > 500) etapas.push(["US$ " + n(meta / 4), "Publicás seguido y repetís lo que trae visitas.", Math.ceil(meta / 4 / precio)]);
+  etapas.push(["Tu meta", "Probablemente con más de un producto y publicidad.", ventas]);
+  $("camino").innerHTML = etapas.map(([t, x, v]) => `<li><h3>${t}</h3><p>${x}</p><p><strong>${n(v)} ${v === 1 ? "venta" : "ventas por mes"}</strong></p></li>`).join("");
+};
+const elegir = k => {
+  elegido = k;
+  $("tipos").innerHTML = Object.entries(TIPOS).map(([c, t]) => `<button type="button" data-t="${c}" aria-pressed="${c === k}">${t[0]}</button>`).join("");
+  $("valor").value = TIPOS[k][1];
+  calcular();
+};
+$("tipos").onclick = e => e.target.dataset.t && elegir(e.target.dataset.t);
+["objetivo", "valor", "conv"].forEach(id => $(id).addEventListener("input", calcular));
+$("usar").onclick = () => {
+  d.tipo = elegido;
+  if ($("idea").value.trim()) d.tema = $("idea").value.trim();
+  if (+$("valor").value > 0) d.precio = "US$ " + $("valor").value;
+  if (!d.caps.some(c => c.x.trim())) d.caps = [{ t: "", x: "" }];
+  guardar(); paso = vista = 0; pintar();
+  $("crear").scrollIntoView();
+};
+elegir(elegido);
 }
