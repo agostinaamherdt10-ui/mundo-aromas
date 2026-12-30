@@ -147,3 +147,4 @@ main{background-color:#0a0a0a;background-image:
 .carpeta>summary{font-weight:600;font-size:18px;min-height:44px;cursor:pointer}.carpeta>summary::after{content:""}
 .panel img,.venta img{max-width:100%;border-radius:10px;display:block}
 .temas{grid-template-columns:minmax(0,1fr)}.temas details{max-width:76ch}.temas p{margin:0 0 14px}.temas h4{margin:18px 0 8px;color:var(--coral)}.temas ol{margin:0 0 14px;padding-left:22px;list-style:decimal}
+.tamano{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tamano label{display:grid;gap:6px;margin:0}

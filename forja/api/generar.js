@@ -22,15 +22,15 @@ const MODULO = objeto({ lecciones: lista(objeto({ titulo: texto, contenido: text
 
 // [cómo se arma el índice, qué lleva cada parte]
 const TIPOS = {
-  curso: ["Un curso completo: 6 módulos de 4 lecciones, de cero a un resultado concreto.",
+  curso: ["un curso: módulos con lecciones, de cero a un nivel avanzado",
     "Cada lección: entre 700 y 1000 palabras, con explicación a fondo, pasos numerados, un ejemplo desarrollado, errores comunes y cómo corregirlos, y un resumen."],
-  guia: ["Un ebook completo: 6 partes de 3 capítulos.",
+  guia: ["un ebook: partes con capítulos",
     "Cada capítulo: entre 900 y 1200 palabras, con explicación a fondo, un caso de ejemplo, pasos numerados, errores comunes y una lista de control."],
-  plantillas: ["Un pack de plantillas completo: 5 grupos de 3 plantillas listas para usar.",
+  plantillas: ["un pack: grupos de plantillas listas para usar",
     "Cada plantilla: para qué sirve y cuándo usarla, instrucciones campo por campo, la plantilla entera para copiar (con campos ______ y casillas [ ]), y la misma plantilla completada con un ejemplo."],
-  mentoria: ["Un programa de mentoría completo: 4 etapas de 3 sesiones.",
+  mentoria: ["un programa de mentoría: etapas con sesiones",
     "Cada sesión: objetivo, preparación, agenda minuto a minuto, preguntas para hacer, respuestas difíciles y cómo manejarlas, tareas y cómo medir el avance."],
-  otro: ["Un producto digital completo: 5 bloques de 3 partes.",
+  otro: ["un producto digital: bloques con partes",
     "Cada parte: entre 700 y 1000 palabras, con explicación, pasos, ejemplo desarrollado, errores comunes y material listo para usar."],
 };
 
@@ -94,7 +94,14 @@ Escribí completo "${corto(p.nombre, 150)}". Devolvé estas partes, en este orde
 ${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo saber si salió bien. "minutos" es el tiempo estimado.`, MODULO);
     return r.falla || json(r.datos);
   }
-  const r = await preguntar(`${base}\n\nArmá el índice. ${forma}\nAgregá al final un módulo "Material extra" con: lista de control general, preguntas frecuentes, glosario y plan de acción de 30 días.
+  // El índice grande se arma por tandas de hasta 10 módulos
+  const entre = (v, max) => Math.min(max, Math.max(1, Math.trunc(Number(v)) || 1));
+  const cantidad = entre(p.cantidad, 10), por = entre(p.por, 20);
+  const previos = corto(p.previos, 8000);
+  const r = await preguntar(`${base}\n\nEs ${forma}.
+Escribí exactamente ${cantidad} módulos nuevos, con ${por} partes cada uno.
+${previos ? `Ya existen estos módulos; continuá el recorrido sin repetirlos y con mayor profundidad:\n${previos}` : "Es el comienzo del recorrido."}
+${p.cierre ? 'Después de esos, agregá un módulo llamado "Material extra" con: lista de control general, preguntas frecuentes, glosario y plan de acción de 30 días.' : ""}
 "titulo" tiene como máximo 60 caracteres. "extra" describe en una frase el material incluido.`, INDICE);
   return r.falla || json(r.datos);
 }

@@ -95,7 +95,13 @@
             <h3>Que se arme solo</h3>
             <p>Con tu idea se escriben el índice, cada lección a fondo, los ejercicios y el material extra. Tarda varios minutos: dejá la página abierta. Tu idea se envía a Google Gemini para escribirlo, así que no pongas datos personales. Revisá todo antes de venderlo.</p>
             <div id="con-codigo" hidden><label for="codigo">Código de acceso</label><input id="codigo" type="password" autocomplete="off"></div>
+            <div class="tamano">
+              <label for="nmod">Cuántos módulos<input id="nmod" type="number" min="1" max="100" value="12"></label>
+              <label for="nlec">Partes en cada uno<input id="nlec" type="number" min="1" max="20" value="5"></label>
+            </div>
+            <p id="calculo"></p>
             <button type="button" class="btn" id="generar">Generar mi producto completo</button>
+            <button type="button" class="btn borde" id="sumar" hidden>Sumar esos módulos a lo que ya tengo</button>
             <p id="aviso-ia" role="status"></p>
           </div>
           <button type="button" class="btn borde" id="proponer">Prefiero escribirlo yo: proponer índice</button>

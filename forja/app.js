@@ -13,7 +13,7 @@ const TIPOS = {
   otro: ["Otra cosa", 30, "Parte", ["De qué se trata", "Qué incluye", "Cómo se usa", "Próximos pasos"]],
 };
 const tipo = () => TIPOS[d.tipo] || TIPOS.guia;
-const vacio = () => ({ tipo: "guia", tema: "", publico: "", logro: "", titulo: "", autor: "", precio: "", pago: "", bio: "", extra: "", garantia: "", gen: false, estilo: 0, hecho: [], color: 0, caps: [{ t: "", x: "" }] });
+const vacio = () => ({ tipo: "guia", tema: "", publico: "", logro: "", titulo: "", autor: "", precio: "", pago: "", bio: "", extra: "", garantia: "", gen: false, faltan: 0, por: 5, cierre: true, estilo: 0, hecho: [], color: 0, caps: [{ t: "", x: "" }] });
 let d = vacio(), paso = 0, vista = 0;
 try { d = { ...d, ...JSON.parse(localStorage.getItem("lanzo")) }; } catch {}
 const guardar = () => {
@@ -77,7 +77,7 @@ const campo = (i, c, k, rotulo, extra = "", area = 0) => `<label>${rotulo}${area
 const capitulos = () => {
   const curso = d.tipo === "curso";
   let abierta = null;
-  $("capitulos").innerHTML = d.caps.map((c, i) => `${(c.m || "") !== abierta ? `${abierta !== null ? "</details>" : ""}<details class="carpeta" open><summary>${esc((abierta = c.m || "") || "Sin carpeta")}</summary>` : ""}<fieldset><legend>${tipo()[2]} ${i + 1}</legend>
+  $("capitulos").innerHTML = d.caps.map((c, i) => `${(c.m || "") !== abierta ? `${abierta !== null ? "</details>" : ""}<details class="carpeta"${d.caps.length > 30 ? "" : " open"}><summary>${esc((abierta = c.m || "") || "Sin carpeta")}</summary>` : ""}<fieldset><legend>${tipo()[2]} ${i + 1}</legend>
     ${campo(i, c, "m", "Carpeta o módulo", 'placeholder="Módulo 1: Las bases"')}
     ${campo(i, c, "t", "Título")}
     ${curso ? campo(i, c, "o", "Qué van a lograr", 'placeholder="Al terminar van a poder…"') : ""}
@@ -113,11 +113,11 @@ const botonera = () => {
   $("seguir").hidden = paso === 3;
 };
 const ir = n => { paso = n; vista = n === 1 ? 2 : n === 3 ? 1 : 0; botonera(); previa(); };
-const pintar = () => { CAMPOS.forEach(k => ($(k).value = d[k])); if ($("generar")) $("generar").textContent = d.gen && d.caps.some(c => !c.x.trim()) ? "Continuar donde quedó" : "Generar mi producto completo"; planPintar(); capitulos(); botonera(); previa(); };
+const pintar = () => { CAMPOS.forEach(k => ($(k).value = d[k])); planPintar(); capitulos(); botonera(); previa(); };
 
 document.querySelector(".taller").addEventListener("input", e => {
   const t = e.target;
-  if (t.type === "file" || t.id === "codigo") return;
+  if (t.type === "file" || ["codigo", "nmod", "nlec"].includes(t.id)) return;
   if (CAMPOS.includes(t.id)) d[t.id] = t.value;
   else if (t.dataset.k) d.caps[t.dataset.i][t.dataset.k] = t.value;
   guardar(); previa();
@@ -175,43 +175,64 @@ const pedir = async (cuerpo, aviso) => {
     await new Promise(ok => setTimeout(ok, 40000));
   }
 };
-const pendientes = () => d.gen && d.caps.some(c => !c.x.trim());
-const rotuloGenerar = () => ($("generar").textContent = pendientes() ? "Continuar donde quedó" : "Generar mi producto completo");
-$("generar").onclick = async () => {
+const pendientes = () => d.gen && (d.faltan > 0 || d.caps.some(c => !c.x.trim()));
+const rotuloGenerar = () => {
+  $("generar").textContent = pendientes() ? "Continuar donde quedó" : "Generar mi producto completo";
+  $("sumar").hidden = pendientes() || !d.caps.some(c => c.x.trim());
+};
+const cuantos = (id, max) => Math.min(max, Math.max(1, Math.trunc(+$(id).value) || 1));
+const calcularTamano = () => {
+  const m = cuantos("nmod", 100), l = cuantos("nlec", 20), pedidos = Math.ceil(m / 10) + m * Math.ceil(l / 4);
+  $("calculo").textContent = `${m * l} partes en total, unas ${pedidos} consultas a Gemini.${pedidos > 20 ? " Es grande: puede llevar mucho tiempo y pasar el límite gratis del día. Se retoma donde quedó." : ""}`;
+};
+["nmod", "nlec"].forEach(id => $(id).addEventListener("input", calcularTamano));
+calcularTamano();
+
+const generar = async sumar => {
   const aviso = t => ($("aviso-ia").textContent = t);
   if (generando) return;
   if (!d.tema.trim()) { aviso("Primero escribí tu idea arriba."); return $("tema").focus(); }
-  const seguir = pendientes();
+  const seguir = sumar || pendientes();
   if (!seguir && d.caps.some(c => c.x.trim()) && !pisar) { pisar = true; return aviso("Ya tenés texto escrito. Tocá de nuevo para reemplazarlo."); }
-  pisar = false; generando = true; $("generar").disabled = true;
+  pisar = false; generando = true; $("generar").disabled = $("sumar").disabled = true;
+  if (!seguir) Object.assign(d, { caps: [], titulo: "", gen: true, faltan: cuantos("nmod", 100), por: cuantos("nlec", 20), cierre: true });
+  if (sumar) Object.assign(d, { caps: d.caps.filter(c => c.x.trim()), gen: true, faltan: cuantos("nmod", 100), por: cuantos("nlec", 20), cierre: false });
   const trabajo = d, comun = () => ({ codigo: $("codigo").value, tipo: trabajo.tipo, tema: trabajo.tema, publico: trabajo.publico, logro: trabajo.logro });
+  const carpetas = () => [...new Set(d.caps.map(c => c.m || ""))];
   try {
-    if (!seguir) {
-      aviso("Armando el índice completo…");
-      const g = await pedir(comun(), aviso);
+    while (d.faltan > 0) {
+      aviso(`Armando el índice: faltan ${d.faltan} módulos…`);
+      const cantidad = Math.min(10, d.faltan);
+      const g = await pedir({ ...comun(), cantidad, por: d.por, previos: carpetas().join("; "), cierre: d.cierre && cantidad === d.faltan }, aviso);
+      if (d !== trabajo) return;
       const caps = g.modulos.flatMap(m => m.lecciones.map(l => ({ m: m.nombre, t: l.titulo, o: l.objetivo, x: "" })));
       if (!caps.length) throw new Error("Llegó un índice vacío. Probá de nuevo.");
-      if (d !== trabajo) return;
-      Object.assign(d, { titulo: g.titulo, publico: d.publico || g.publico, logro: d.logro || g.logro, extra: d.extra || g.extra, caps, gen: true });
+      d.caps.push(...caps); d.faltan -= cantidad;
+      d.titulo ||= g.titulo; d.publico ||= g.publico; d.logro ||= g.logro; d.extra ||= g.extra;
       pintar(); guardar();
     }
-    const nombres = [...new Set(d.caps.map(c => c.m || ""))];
-    const indice = nombres.map(m => `${m}: ${d.caps.filter(c => (c.m || "") === m).map(c => c.t).join("; ")}`).join("\n");
+    const nombres = carpetas();
     for (const [i, nombre] of nombres.entries()) {
-      const partes = d.caps.filter(c => (c.m || "") === nombre && !c.x.trim());
-      if (!partes.length) continue;
-      aviso(`Escribiendo ${i + 1} de ${nombres.length}: ${nombre}. No cierres la página.`);
-      const g = await pedir({ ...comun(), paso: "modulo", titulo: d.titulo, indice, nombre, lecciones: partes.map(c => ({ titulo: c.t, objetivo: c.o })) }, aviso);
-      if (d !== trabajo) return;
-      partes.forEach((c, k) => { const l = g.lecciones[k]; if (l) Object.assign(c, { x: l.contenido, e: l.ejercicio, min: String(l.minutos) }); });
-      capitulos(); previa(); guardar();
+      for (;;) {
+        const partes = d.caps.filter(c => (c.m || "") === nombre && !c.x.trim()).slice(0, 4);
+        if (!partes.length) break;
+        aviso(`Escribiendo módulo ${i + 1} de ${nombres.length}: ${nombre}. No cierres la página.`);
+        const indice = `${nombres.join("; ")}\nPartes de este módulo: ${d.caps.filter(c => (c.m || "") === nombre).map(c => c.t).join("; ")}`;
+        const g = await pedir({ ...comun(), paso: "modulo", titulo: d.titulo, indice, nombre, lecciones: partes.map(c => ({ titulo: c.t, objetivo: c.o })) }, aviso);
+        if (d !== trabajo) return;
+        partes.forEach((c, k) => { const l = g.lecciones[k]; if (l) Object.assign(c, { x: l.contenido, e: l.ejercicio, min: String(l.minutos) }); });
+        if (partes.some(c => !c.x.trim())) throw new Error("Quedaron partes sin escribir.");
+        capitulos(); previa(); guardar();
+      }
     }
-    if (pendientes()) throw new Error("Quedaron partes sin escribir.");
     d.gen = false; guardar(); ir(1);
     aviso(`Listo: ${d.caps.length} partes y ${d.caps.reduce((t, c) => t + c.x.split(/\s+/).length, 0).toLocaleString("es-AR")} palabras. Revisalo antes de venderlo.`);
   } catch (e) { aviso(`${e.message} Lo que ya se escribió quedó guardado.`); }
-  finally { generando = false; $("generar").disabled = false; rotuloGenerar(); }
+  finally { generando = false; $("generar").disabled = $("sumar").disabled = false; rotuloGenerar(); }
 };
+$("generar").onclick = () => generar(false);
+$("sumar").onclick = () => generar(true);
+rotuloGenerar();
 $("proponer").onclick = () => {
   if (!d.tema.trim()) { $("aviso-idea").textContent = "Primero escribí sobre qué es tu producto."; $("tema").focus(); return; }
   if (d.caps.some(c => c.x.trim())) { $("aviso-idea").textContent = "Ya tenés texto escrito, así que no lo reemplacé."; return ir(1); }
