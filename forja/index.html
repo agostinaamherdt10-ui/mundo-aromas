@@ -90,13 +90,22 @@
           <label for="tema">¿Sobre qué es tu producto?</label><input id="tema" placeholder="Organizar un emprendimiento de tortas">
           <label for="publico">¿Para quién es?</label><input id="publico" placeholder="Quienes venden tortas desde su casa">
           <label for="logro">¿Qué va a lograr quien lo compre?</label><input id="logro" placeholder="Saber cuánto cobrar cada pedido">
-          <button type="button" class="btn" id="proponer">Proponer índice</button>
+          <div class="magia">
+            <h3>Que se arme solo</h3>
+            <p>Con tu idea se escriben los módulos, las lecciones y los ejercicios. Tarda unos minutos. Revisá todo antes de venderlo.</p>
+            <label for="codigo">Código de acceso</label><input id="codigo" type="password" autocomplete="off">
+            <button type="button" class="btn" id="generar">Generar mi producto completo</button>
+            <p id="aviso-ia" role="status"></p>
+          </div>
+          <button type="button" class="btn borde" id="proponer">Prefiero escribirlo yo: proponer índice</button>
           <p id="aviso-idea" role="status"></p>
         </div>
 
         <div class="paso" data-p="1" hidden>
           <div id="capitulos"></div>
-          <button type="button" class="btn borde" id="mas">Agregar capítulo</button>
+          <button type="button" class="btn borde" id="mas">Agregar parte</button>
+          <button type="button" class="btn borde" id="carpeta">Agregar carpeta (módulo)</button>
+          <p id="aviso-img" role="status"></p>
         </div>
 
         <div class="paso" data-p="2" hidden>
@@ -107,6 +116,7 @@
           <label for="bio">Sobre vos</label><textarea id="bio" rows="3" placeholder="Qué experiencia real tenés en el tema"></textarea>
           <label for="extra">Qué más incluye (opcional)</label><textarea id="extra" rows="2" placeholder="Plantillas, grupo de consultas, material extra"></textarea>
           <label for="garantia">Política de reembolso</label><textarea id="garantia" rows="2" placeholder="Por ejemplo: devolución dentro de los 7 días"></textarea>
+          <span class="rotulo">Estilo visual</span><div class="pestanas" id="estilos" role="group" aria-label="Estilo visual"></div>
           <span class="rotulo">Color de la tapa</span><div class="colores" id="colores"></div>
         </div>
 
