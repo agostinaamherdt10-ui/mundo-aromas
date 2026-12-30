@@ -11,7 +11,9 @@ const json = (datos, status = 200) => Response.json(datos, { status, headers: { 
 const corto = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 
 // Si un modelo no existe, está saturado o sin cupo, se prueba el siguiente
-const modelos = () => [...new Set([process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"].filter(Boolean))];
+const MODELOS = ["gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite"];
+// El que respondió la última vez va primero (solo se aceptan nombres de la lista)
+const modelos = preferido => [...new Set([MODELOS.includes(preferido) && preferido, process.env.GEMINI_MODEL, ...MODELOS].filter(Boolean))];
 
 const texto = { type: "string" };
 const lista = items => ({ type: "array", items });
@@ -40,10 +42,10 @@ Texto plano con párrafos separados por una línea en blanco. Sin markdown ni em
 No inventes estudios, testimonios ni experiencia del autor. No prometas ganancias ni resultados garantizados. Si el tema es de salud, legal o financiero, aclará cuándo consultar a un profesional.`;
 
 // Vercel corta a los 300 s: cada intento tiene su propio límite para alcanzar a probar otro modelo
-async function preguntar(pedido, esquema) {
+async function preguntar(pedido, esquema, preferido) {
   let ultimo = { status: 504, detalle: "Sin respuesta a tiempo." };
   const fin = Date.now() + 270000;
-  for (const modelo of modelos()) {
+  for (const modelo of modelos(preferido)) {
     let conNivel = true;
     for (;;) {
       const queda = fin - Date.now();
@@ -53,7 +55,7 @@ async function preguntar(pedido, esquema) {
         r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, {
           method: "POST",
           headers: { "content-type": "application/json", "x-goog-api-key": clave() },
-          signal: AbortSignal.timeout(Math.min(queda, 140000)),
+          signal: AbortSignal.timeout(Math.min(queda, 100000)),
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: SISTEMA }] },
             contents: [{ role: "user", parts: [{ text: pedido }] }],
@@ -78,7 +80,7 @@ async function preguntar(pedido, esquema) {
       try {
         if (c?.finishReason !== "STOP") throw new Error(c?.finishReason || cuerpo.promptFeedback?.blockReason || "sin respuesta");
         const salida = c.content.parts.filter(p => p.text && !p.thought).map(p => p.text).join("");
-        return { datos: esquema ? JSON.parse(salida) : salida };
+        return { datos: esquema ? JSON.parse(salida) : salida, modelo };
       } catch (e) {
         ultimo = { status: 502, detalle: `${modelo}: respuesta incompleta (${corto(e.message, 80)})` };
         console.error(ultimo);
@@ -107,8 +109,8 @@ export async function POST(request) {
     if (duda.length < 3) return json({ error: "Escribí tu pregunta." }, 400);
     const r = await preguntar(`Sos asesor de alguien que está creando un producto digital en la web Forja.
 Su producto: ${corto(p.tipo, 30)}. Idea: ${corto(p.tema, 300) || "todavía no la definió"}. Para quién: ${corto(p.publico, 200) || "sin definir"}. Precio: ${corto(p.precio, 40) || "sin definir"}.
-Respondé su pregunta en menos de 350 palabras, con pasos concretos, un ejemplo aplicado a su idea y qué hacer hoy.\n\nPregunta: ${duda}`);
-    return r.falla || json({ respuesta: r.datos });
+Texto plano, sin markdown. Respondé su pregunta en menos de 350 palabras, con pasos concretos, un ejemplo aplicado a su idea y qué hacer hoy.\n\nPregunta: ${duda}`, null, p.modelo);
+    return r.falla || json({ respuesta: r.datos, modelo: r.modelo });
   }
   const tema = corto(p?.tema, 300);
   if (tema.length < 3) return json({ error: "Escribí tu idea." }, 400);
@@ -120,8 +122,8 @@ Respondé su pregunta en menos de 350 palabras, con pasos concretos, un ejemplo 
     if (!partes.length) return json({ error: "Pedido no válido." }, 400);
     const r = await preguntar(`${base}\nProducto: ${corto(p.titulo, 100)}\n\nÍndice completo, para no repetir temas:\n${corto(p.indice, 4000)}\n
 Escribí completo "${corto(p.nombre, 150)}". Devolvé estas partes, en este orden:\n${partes.map((l, i) => `${i + 1}. ${l.titulo} (objetivo: ${l.objetivo})`).join("\n")}\n
-${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo saber si salió bien. "minutos" es el tiempo estimado.`, MODULO);
-    return r.falla || json(r.datos);
+${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo saber si salió bien. "minutos" es el tiempo estimado.`, MODULO, p.modelo);
+    return r.falla || json({ ...r.datos, modelo: r.modelo });
   }
   // El índice grande se arma por tandas de hasta 10 módulos
   const entre = (v, max) => Math.min(max, Math.max(1, Math.trunc(Number(v)) || 1));
@@ -131,6 +133,6 @@ ${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo sa
 Escribí exactamente ${cantidad} módulos nuevos, con ${por} partes cada uno.
 ${previos ? `Ya existen estos módulos; continuá el recorrido sin repetirlos y con mayor profundidad:\n${previos}` : "Es el comienzo del recorrido."}
 ${p.cierre ? 'Después de esos, agregá un módulo llamado "Material extra" con: lista de control general, preguntas frecuentes, glosario y plan de acción de 30 días.' : ""}
-"titulo" tiene como máximo 60 caracteres. "extra" describe en una frase el material incluido.`, INDICE);
-  return r.falla || json(r.datos);
+"titulo" tiene como máximo 60 caracteres. "extra" describe en una frase el material incluido.`, INDICE, p.modelo);
+  return r.falla || json({ ...r.datos, modelo: r.modelo });
 }

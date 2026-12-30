@@ -164,12 +164,12 @@ fetch("api/generar").then(r => r.json()).then(r => { if (!r.activa) throw 0; $("
   $("generar").disabled = $("codigo").disabled = $("preguntar").disabled = true;
   $("aviso-ia").textContent = "La generación automática todavía no está activada.";
 });
-let pisar = false, generando = false;
+let pisar = false, generando = false, modelo = "";
 const pedir = async (cuerpo, aviso) => {
   for (let intento = 0; ; intento++) {
-    const r = await fetch("api/generar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+    const r = await fetch("api/generar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...cuerpo, modelo }) });
     const j = await r.json().catch(() => ({ error: `El servidor falló (error ${r.status}).` }));
-    if (r.ok) return j;
+    if (r.ok) { modelo = j.modelo || ""; return j; }
     if (![429, 500, 503, 504].includes(r.status) || intento === 2) throw new Error(j.error + (j.detalle ? ` Detalle: ${j.detalle}` : ""));
     aviso("Gemini está ocupado. Reintento en 40 segundos…");
     await new Promise(ok => setTimeout(ok, 40000));
