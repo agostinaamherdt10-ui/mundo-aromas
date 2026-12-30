@@ -4,7 +4,9 @@
 //   GEMINI_MODEL    opcional: por defecto el último modelo Flash
 import { timingSafeEqual, createHash } from "node:crypto";
 
-const activa = () => Boolean(process.env.GEMINI_API_KEY);
+// Se acepta cualquiera de los dos nombres que usa Google
+const clave = () => (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
+const activa = () => Boolean(clave());
 const huella = s => createHash("sha256").update(String(s)).digest();
 const json = (datos, status = 200) => Response.json(datos, { status, headers: { "cache-control": "no-store" } });
 const corto = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
@@ -42,7 +44,7 @@ export async function POST(request) {
   const modelo = process.env.GEMINI_MODEL || "gemini-flash-latest";
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:streamGenerateContent?alt=sse`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+    headers: { "content-type": "application/json", "x-goog-api-key": clave() },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SISTEMA }] },
       contents: [{ role: "user", parts: [{ text: pedido }] }],
