@@ -209,12 +209,35 @@ const calcular = () => {
   if (!(precio > 0 && conv > 0 && conv <= 100)) { $("cuentas").innerHTML = "<p>Completá un precio y un porcentaje válidos.</p>"; $("camino").innerHTML = ""; return; }
   const ventas = Math.ceil(meta / precio), visitas = ventas * 100 / conv;
   $("cuentas").innerHTML = [["Ventas por mes", n(ventas)], ["Ventas por día", ventas < 30 ? "menos de 1" : n(ventas / 30)], ["Visitas por mes", n(visitas)]].map(([t, v]) => `<div>${t}<b>${v}</b></div>`).join("");
-  const etapas = [["Primera venta", "Que una persona que no conocés pague. Prueba que la idea interesa.", 1]];
-  if (meta > 500) etapas.push(["US$ 500", "Ajustás el producto con lo que te dicen los primeros compradores.", Math.ceil(500 / precio)]);
-  if (meta / 4 > 500) etapas.push(["US$ " + n(meta / 4), "Publicás seguido y repetís lo que trae visitas.", Math.ceil(meta / 4 / precio)]);
-  etapas.push(["Tu meta", "Probablemente con más de un producto y publicidad.", ventas]);
-  $("camino").innerHTML = etapas.map(([t, x, v]) => `<li><h3>${t}</h3><p>${x}</p><p><strong>${n(v)} ${v === 1 ? "venta" : "ventas por mes"}</strong></p></li>`).join("");
+  aconsejar(meta, precio, ventas, visitas);
+  // 5, 10, 20 y, si la meta es grande, dos escalones más
+  const pasos = [5, 10, 20, ...(ventas > 60 ? [Math.ceil(ventas / 4), Math.ceil(ventas / 2)].filter(v => v > 30) : [])].filter(v => v < ventas).concat(ventas);
+  $("camino").innerHTML = pasos.map(v => {
+    const fin = v === ventas, hacer = CONSEJOS.find(c => v <= c[0])[1], por = Math.min(100, v * precio * 100 / meta);
+    return `<li><h4>${fin ? "Tu meta: " : ""}${n(v)} ${v === 1 ? "venta" : "ventas"} por mes</h4><div class="barra" aria-hidden="true"><i style="width:${por}%"></i></div><dl><dt>Ganás por mes</dt><dd>US$ ${n(v * precio)}</dd><dt>Visitas por mes</dt><dd>${n(v * 100 / conv)}</dd><dt>Visitas por día</dt><dd>${n(v * 100 / conv / 30)}</dd><dt>De tu meta</dt><dd>${Math.floor(por)}%</dd></dl><p>${hacer}</p></li>`;
+  }).join("");
 };
+// [hasta cuántas ventas por mes, qué hacer]
+const CONSEJOS = [
+  [5, "Vendé a quienes ya te conocen o te preguntan. Hablá uno por uno y pedí su opinión."],
+  [10, "Publicá 3 consejos por semana y mostrá, con permiso, lo que dicen tus primeros compradores."],
+  [20, "Fijate de dónde vino cada venta y repetí eso. Regalá algo pequeño para juntar interesados."],
+  [100, "Sumá colaboraciones con cuentas afines y probá publicidad con poca plata, midiendo cada venta."],
+  [Infinity, "Ya es un negocio: publicidad sostenida, ayuda para responder consultas y un segundo producto."],
+];
+const aconsejar = (meta, precio, ventas, visitas) => {
+  const niveles = PRECIOS[elegido];
+  $("precios").innerHTML = NIVELES.map(([t, x], i) => `<button type="button" data-precio="${niveles[i]}" aria-pressed="${niveles[i] === precio}"><span>${t}</span><b>US$ ${niveles[i]}</b><span>${n(meta / niveles[i])} ventas por mes</span><small>${x}</small></button>`).join("");
+  const nombre = TIPOS[elegido][0].toLowerCase();
+  let aviso = "";
+  if (elegido === "mentoria" && ventas > 40) aviso = "Son muchas mentorías para una sola persona. Conviene subir el precio, hacerlas grupales o sumar un curso.";
+  else if (ventas > 200 && precio < niveles[2]) aviso = `Son muchas ventas para empezar. Con un precio de US$ ${niveles[2]} serían ${n(meta / niveles[2])}, si el contenido lo justifica.`;
+  else if (ventas > 200) aviso = "Son muchas ventas para empezar. Poné primero una meta más chica y sumá otros productos con el tiempo.";
+  else if (ventas <= 10) aviso = "Es una meta de pocas ventas: un buen primer objetivo.";
+  $("consejo").innerHTML = `<p>Para ganar <strong>US$ ${n(meta)}</strong> por mes con ${nombre} a <strong>US$ ${precio.toLocaleString("es-AR")}</strong>, necesitás <strong>${n(ventas)} ${ventas === 1 ? "venta" : "ventas"}</strong>: ${ventas < 30 ? "menos de una por día" : "unas " + n(ventas / 30) + " por día"}. Para lograrlo tendrían que ver tu página unas <strong>${n(visitas / 30)}</strong> personas por día.</p>${aviso ? `<p>${aviso}</p>` : ""}`;
+};
+const NIVELES = [["Para arrancar", "Accesible, para conseguir las primeras opiniones."], ["Recomendado", "Un punto medio cuando el contenido está completo."], ["Premium", "Si sumás acompañamiento o material extra."]];
+const PRECIOS = { guia: [9, 15, 27], curso: [30, 60, 120], plantillas: [12, 25, 45], mentoria: [60, 150, 300], otro: [15, 30, 70] };
 const elegir = k => {
   elegido = k;
   $("tipos").innerHTML = Object.entries(TIPOS).map(([c, t]) => `<button type="button" data-t="${c}" aria-pressed="${c === k}">${t[0]}</button>`).join("");
@@ -222,6 +245,12 @@ const elegir = k => {
   calcular();
 };
 $("tipos").onclick = e => e.target.dataset.t && elegir(e.target.dataset.t);
+$("precios").onclick = e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  $("valor").value = b.dataset.precio; calcular();
+  $("precios").querySelector(`[data-precio="${b.dataset.precio}"]`).focus();
+};
 ["objetivo", "valor", "conv"].forEach(id => $(id).addEventListener("input", calcular));
 $("usar").onclick = () => {
   d.tipo = elegido;
