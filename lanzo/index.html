@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Lanzo</title>
+<meta name="claude:search" content="Sitio en español para crear un producto digital: una guía en PDF con su página de venta. Trae una presentación animada de fondo oscuro y un creador paso a paso donde se escribe la guía, se elige la tapa y el precio, se ve una vista previa y se descarga el PDF. Creador de ebooks.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Convertí lo que sabés en una guía para vender: escribila, ponele precio y descargala.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0d14'/%3E%3Cpath d='M9 23 23 9M12 9h11v11' stroke='%23ff6b4a' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="#inicio">Lanzo<i></i></a>
+    <nav aria-label="Principal"><a href="#como">Cómo funciona</a><a href="#ideas">Qué podés crear</a></nav>
+    <a class="btn" href="#crear">Crear mi producto</a>
+  </div>
+</header>
+<main>
+<section class="hero" id="inicio">
+  <div class="wrap">
+    <h1>Lo que sabés puede ser tu próximo producto.</h1>
+    <p>Armá una guía, ponele precio y llevate el PDF y el texto para venderla. Paso a paso y sin saber diseño.</p>
+    <div class="acciones"><a class="btn" href="#crear">Empezar ahora</a><a class="btn borde" href="#como">Ver cómo funciona</a></div>
+  </div>
+  <div class="cinta" aria-hidden="true"><div id="cinta"></div></div>
+</section>
+
+<section class="como sec" id="como">
+  <div class="wrap">
+    <h2 class="sube">De una idea a un producto en cuatro pasos</h2>
+    <ol class="linea">
+      <li class="sube"><h3>La idea</h3><p>Decís qué sabés, para quién es y qué va a lograr quien la lea.</p></li>
+      <li class="sube"><h3>El contenido</h3><p>Partís de un índice propuesto y escribís cada parte con tus palabras.</p></li>
+      <li class="sube"><h3>La presentación</h3><p>Elegís color, firma y precio. La tapa se arma sola.</p></li>
+      <li class="sube"><h3>El lanzamiento</h3><p>Descargás el PDF y copiás el texto de venta.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="ideas sec" id="ideas">
+  <div class="wrap">
+    <h2 class="sube">Casi todo oficio tiene una guía adentro</h2>
+    <ul id="lista-ideas"></ul>
+  </div>
+</section>
+
+<section class="crear sec" id="crear">
+  <div class="wrap">
+    <div class="cab sube"><h2>Creá tu producto</h2><p>Se guarda solo en este navegador mientras escribís.</p></div>
+    <div class="taller">
+      <div class="panel">
+        <div class="pestanas" id="pestanas" role="group" aria-label="Pasos"></div>
+
+        <div class="paso" data-p="0">
+          <label for="tema">¿Sobre qué es tu guía?</label><input id="tema" placeholder="Organizar un emprendimiento de tortas">
+          <label for="publico">¿Para quién es?</label><input id="publico" placeholder="Quienes venden tortas desde su casa">
+          <label for="logro">¿Qué va a lograr quien la lea?</label><input id="logro" placeholder="Saber cuánto cobrar cada pedido">
+          <button type="button" class="btn" id="proponer">Proponer índice</button>
+          <p id="aviso-idea" role="status"></p>
+        </div>
+
+        <div class="paso" data-p="1" hidden>
+          <div id="capitulos"></div>
+          <button type="button" class="btn borde" id="mas">Agregar capítulo</button>
+        </div>
+
+        <div class="paso" data-p="2" hidden>
+          <label for="titulo">Título</label><input id="titulo" maxlength="70">
+          <label for="autor">Tu nombre o marca</label><input id="autor" maxlength="50">
+          <label for="precio">Precio</label><input id="precio" placeholder="$ 9.000">
+          <label for="pago">Enlace de pago (opcional)</label><input id="pago" type="url" placeholder="https://">
+          <span class="rotulo">Color de la tapa</span><div class="colores" id="colores"></div>
+        </div>
+
+        <div class="paso" data-p="3" hidden>
+          <ul id="revision"></ul>
+          <button type="button" class="btn" id="bajar">Descargar PDF</button>
+          <button type="button" class="btn borde" id="copiar">Copiar texto de venta</button>
+          <p id="estado" role="status"></p>
+        </div>
+
+        <div class="pie"><button type="button" class="enlace" id="atras">Atrás</button><button type="button" class="btn borde" id="seguir">Seguir</button></div>
+      </div>
+
+      <div class="vista">
+        <div class="pestanas" id="vistas" role="group" aria-label="Vista previa"></div>
+        <div id="previa" aria-live="polite"></div>
+        <button type="button" class="enlace" id="borrar">Empezar de nuevo</button>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap"><strong>Lanzo</strong><span>Creá tu producto digital</span><a href="#inicio">Volver arriba</a></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
