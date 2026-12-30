@@ -1,13 +1,21 @@
 // Genera un producto completo con Gemini, por partes: primero el índice y después cada módulo.
 // Variables en Vercel:
 //   GEMINI_API_KEY (o GOOGLE_API_KEY)  clave de Google AI Studio
-//   FORJA_CODIGO    opcional: si está, solo genera quien lo sepa
+//   FORJA_CODIGO_CREADOR y FORJA_CODIGO_PRO   códigos que dás a quien te paga cada plan
 //   GEMINI_MODEL    opcional: modelo que se prueba primero
 import { timingSafeEqual, createHash } from "node:crypto";
 
 const clave = () => (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
 const huella = s => createHash("sha256").update(String(s)).digest();
 const json = (datos, status = 200) => Response.json(datos, { status, headers: { "cache-control": "no-store" } });
+// Sin código es Gratis. Devuelve null si el código no existe
+const planDe = codigo => {
+  const c = corto(codigo, 100);
+  if (!c) return "gratis";
+  return [["pro", process.env.FORJA_CODIGO_PRO], ["creador", process.env.FORJA_CODIGO_CREADOR]]
+    .find(([, real]) => real && timingSafeEqual(huella(c), huella(real.trim())))?.[0] || null;
+};
+const MAX_MODULOS = { gratis: 5, creador: 30, pro: 100 };
 const corto = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 
 // Si un modelo no existe, está saturado o sin cupo, se prueba el siguiente
@@ -96,14 +104,19 @@ async function preguntar(pedido, esquema, preferido) {
 }
 
 export function GET() {
-  return json({ activa: Boolean(clave()), codigo: Boolean(process.env.FORJA_CODIGO) });
+  return json({ activa: Boolean(clave()) });
 }
 
 export async function POST(request) {
   if (!clave()) return json({ error: "La generación automática todavía no está activada." }, 503);
   let p;
   try { p = await request.json(); } catch { return json({ error: "Pedido no válido." }, 400); }
-  if (process.env.FORJA_CODIGO && !timingSafeEqual(huella(p?.codigo), huella(process.env.FORJA_CODIGO))) return json({ error: "El código de acceso no es correcto." }, 401);
+  const plan = planDe(p?.codigo);
+  if (!plan) return json({ error: "Ese código no es correcto." }, 401);
+  if (p?.paso === "plan") return json({ plan });
+  if (p?.paso === "consulta" && plan !== "pro") return json({ error: "El asesor es parte del plan Pro." }, 403);
+  if (p?.tipo === "mentoria" && plan !== "pro") return json({ error: "Las mentorías son parte del plan Pro." }, 403);
+  if (p?.tipo === "plantillas" && plan === "gratis") return json({ error: "Las plantillas son parte del plan Creador." }, 403);
   if (p?.paso === "consulta") {
     const duda = corto(p.pregunta, 800);
     if (duda.length < 3) return json({ error: "Escribí tu pregunta." }, 400);
@@ -127,7 +140,7 @@ ${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo sa
   }
   // El índice grande se arma por tandas de hasta 10 módulos
   const entre = (v, max) => Math.min(max, Math.max(1, Math.trunc(Number(v)) || 1));
-  const cantidad = entre(p.cantidad, 10), por = entre(p.por, 20);
+  const cantidad = entre(p.cantidad, Math.min(10, MAX_MODULOS[plan])), por = entre(p.por, 20);
   const previos = corto(p.previos, 8000);
   const r = await preguntar(`${base}\n\nEs ${forma}.
 Escribí exactamente ${cantidad} módulos nuevos, con ${por} partes cada uno.

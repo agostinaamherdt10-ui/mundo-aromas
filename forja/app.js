@@ -129,8 +129,8 @@ document.querySelector(".taller").addEventListener("click", e => {
   if (x.paso) ir(+x.paso);
   else if (x.vista) { vista = +x.vista; botonera(); previa(); }
   else if (x.color) { d.color = +x.color; vista = 0; guardar(); botonera(); previa(); }
-  else if (x.clase) { d.tipo = x.clase; guardar(); botonera(); capitulos(); previa(); }
-  else if (x.estilo) { d.estilo = +x.estilo; vista = 0; guardar(); botonera(); previa(); }
+  else if (x.clase) { if (!PLANES[plan].tipos.includes(x.clase)) return ($("aviso-ia").textContent = x.clase === "mentoria" ? "Las mentorías son del plan Pro." : "Ese tipo es del plan Creador."); $("aviso-ia").textContent = ""; d.tipo = x.clase; guardar(); botonera(); capitulos(); previa(); }
+  else if (x.estilo) { if (+x.estilo && !PLANES[plan].estilos) return ($("aviso-img").textContent = "Los otros estilos son del plan Creador."), ($("estado").textContent = ""); d.estilo = +x.estilo; vista = 0; guardar(); botonera(); previa(); }
   else if (x.sacar) { d.caps[x.sacar].img = ""; guardar(); capitulos(); previa(); }
   else if (x.subir) { const i = +x.subir; [d.caps[i - 1], d.caps[i]] = [d.caps[i], d.caps[i - 1]]; guardar(); capitulos(); previa(); }
   else if (x.quitar) {
@@ -146,6 +146,7 @@ $("mas").onclick = () => { d.caps.push({ t: "", x: "" }); guardar(); capitulos()
 document.querySelector(".taller").addEventListener("change", async e => {
   const i = e.target.dataset.img, f = e.target.files?.[0];
   if (i === undefined || !f) return;
+  if (!PLANES[plan].imagenes) return ($("aviso-img").textContent = "Las imágenes propias son del plan Creador.");
   try {
     const foto = await createImageBitmap(f), k = Math.min(1, 900 / Math.max(foto.width, foto.height));
     const l = document.createElement("canvas"); l.width = Math.round(foto.width * k); l.height = Math.round(foto.height * k);
@@ -160,11 +161,43 @@ $("carpeta").onclick = () => {
 };
 
 // Generación automática
-fetch("api/generar").then(r => r.json()).then(r => { if (!r.activa) throw 0; $("con-codigo").hidden = !r.codigo; }).catch(() => {
+fetch("api/generar").then(r => r.json()).then(r => {
+  if (!r.activa) throw 0;
+  if ($("codigo").value) revisarCodigo();
+}).catch(() => {
   $("generar").disabled = $("codigo").disabled = $("preguntar").disabled = true;
   $("aviso-ia").textContent = "La generación automática todavía no está activada.";
 });
 let pisar = false, generando = false, modelo = "";
+// Planes. El límite Gratis se cuenta en este navegador; los pagos se validan con un código
+const PLANES = {
+  gratis: { nombre: "Gratis", mods: 5, tipos: ["guia", "curso"], estilos: false, imagenes: false, sumar: false, asesor: false },
+  creador: { nombre: "Creador", mods: 30, tipos: ["guia", "curso", "plantillas", "otro"], estilos: true, imagenes: true, sumar: false, asesor: false },
+  pro: { nombre: "Pro", mods: 100, tipos: ["guia", "curso", "plantillas", "mentoria", "otro"], estilos: true, imagenes: true, sumar: true, asesor: true },
+};
+let plan = "gratis";
+const usos = () => { try { return +localStorage.getItem("forja-usos") || 0; } catch { return 0; } };
+const sinCupo = () => plan === "gratis" && usos() >= 1;
+const aplicarPlan = () => {
+  const p = PLANES[plan];
+  $("mi-plan").textContent = `Tu plan: ${p.nombre}. Hasta ${p.mods} módulos.${plan === "gratis" ? (sinCupo() ? " Ya usaste tu creación gratis." : " Tenés 1 creación gratis.") : ""}`;
+  $("nmod").max = p.mods;
+  if (+$("nmod").value > p.mods) $("nmod").value = p.mods;
+  calcularTamano();
+  $("preguntar").disabled = !p.asesor;
+  $("atajos").hidden = !p.asesor;
+  $("respuesta").textContent = p.asesor ? "" : "El asesor es parte del plan Pro.";
+  if (!p.estilos) d.estilo = 0;
+  pintar(); rotuloGenerar();
+};
+const revisarCodigo = async () => {
+  try {
+    plan = (await pedir({ paso: "plan", codigo: $("codigo").value }, () => {})).plan;
+    try { localStorage.setItem("forja-codigo", $("codigo").value); } catch {}
+    $("aviso-ia").textContent = "";
+  } catch (e) { plan = "gratis"; $("aviso-ia").textContent = e.message; }
+  aplicarPlan();
+};
 const pedir = async (cuerpo, aviso) => {
   for (let intento = 0; ; intento++) {
     const r = await fetch("api/generar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...cuerpo, modelo }) });
@@ -178,25 +211,27 @@ const pedir = async (cuerpo, aviso) => {
 const pendientes = () => d.gen && (d.faltan > 0 || d.caps.some(c => !c.x.trim()));
 const rotuloGenerar = () => {
   $("generar").textContent = pendientes() ? "Continuar donde quedó" : "Generar mi producto completo";
-  $("sumar").hidden = pendientes() || !d.caps.some(c => c.x.trim());
+  $("sumar").hidden = !PLANES[plan].sumar || pendientes() || !d.caps.some(c => c.x.trim());
 };
 const cuantos = (id, max) => Math.min(max, Math.max(1, Math.trunc(+$(id).value) || 1));
 const calcularTamano = () => {
-  const m = cuantos("nmod", 100), l = cuantos("nlec", 20), pedidos = Math.ceil(m / Math.min(10, Math.ceil(60 / l))) + m * Math.ceil(l / 2);
-  $("calculo").textContent = `${m * l} partes en total, unas ${pedidos} consultas a Gemini.${pedidos > 20 ? " Es grande: puede llevar mucho tiempo y pasar el límite gratis del día. Se retoma donde quedó." : ""}`;
+  const m = cuantos("nmod", PLANES[plan].mods), l = cuantos("nlec", 20), pedidos = Math.ceil(m / Math.min(10, Math.ceil(60 / l))) + m * Math.ceil(l / 2);
+  $("calculo").textContent = `${m * l} partes en total.${pedidos > 20 ? " Es grande: puede tardar bastante; si se corta, se continúa donde quedó." : ""}`;
 };
 ["nmod", "nlec"].forEach(id => $(id).addEventListener("input", calcularTamano));
-calcularTamano();
 
 const generar = async sumar => {
   const aviso = t => ($("aviso-ia").textContent = t);
   if (generando) return;
   if (!d.tema.trim()) { aviso("Primero escribí tu idea arriba."); return $("tema").focus(); }
   const seguir = sumar || pendientes();
+  if (!PLANES[plan].tipos.includes(d.tipo)) return aviso("Ese tipo de producto no está en tu plan.");
+  if (sumar && !PLANES[plan].sumar) return aviso("Sumar módulos es parte del plan Pro.");
+  if (!seguir && sinCupo()) return aviso("El plan Gratis incluye 1 sola creación. Mirá los planes más abajo.");
   if (!seguir && d.caps.some(c => c.x.trim()) && !pisar) { pisar = true; return aviso("Ya tenés texto escrito. Tocá de nuevo para reemplazarlo."); }
   pisar = false; generando = true; $("generar").disabled = $("sumar").disabled = true;
-  if (!seguir) Object.assign(d, { caps: [], titulo: "", gen: true, faltan: cuantos("nmod", 100), por: cuantos("nlec", 20), cierre: true });
-  if (sumar) Object.assign(d, { caps: d.caps.filter(c => c.x.trim()), gen: true, faltan: cuantos("nmod", 100), por: cuantos("nlec", 20), cierre: false });
+  if (!seguir) Object.assign(d, { caps: [], titulo: "", gen: true, faltan: cuantos("nmod", PLANES[plan].mods), por: cuantos("nlec", 20), cierre: true });
+  if (sumar) Object.assign(d, { caps: d.caps.filter(c => c.x.trim()), gen: true, faltan: cuantos("nmod", PLANES[plan].mods), por: cuantos("nlec", 20), cierre: false });
   const trabajo = d, comun = () => ({ codigo: $("codigo").value, tipo: trabajo.tipo, tema: trabajo.tema, publico: trabajo.publico, logro: trabajo.logro });
   const carpetas = () => [...new Set(d.caps.map(c => c.m || ""))];
   try {
@@ -207,6 +242,7 @@ const generar = async sumar => {
       if (d !== trabajo) return;
       const caps = g.modulos.flatMap(m => m.lecciones.map(l => ({ m: m.nombre, t: l.titulo, o: l.objetivo, x: "" })));
       if (!caps.length) throw new Error("Llegó un índice vacío. Probá de nuevo.");
+      if (!d.caps.length && plan === "gratis") { try { localStorage.setItem("forja-usos", usos() + 1); } catch {} }
       d.caps.push(...caps); d.faltan -= cantidad;
       d.titulo ||= g.titulo; d.publico ||= g.publico; d.logro ||= g.logro; d.extra ||= g.extra;
       pintar(); guardar();
@@ -228,17 +264,17 @@ const generar = async sumar => {
     d.gen = false; guardar(); ir(1);
     aviso(`Listo: ${d.caps.length} partes y ${d.caps.reduce((t, c) => t + c.x.split(/\s+/).length, 0).toLocaleString("es-AR")} palabras. Revisalo antes de venderlo.`);
   } catch (e) { aviso(`${e.message} Lo que ya se escribió quedó guardado.`); }
-  finally { generando = false; $("generar").disabled = $("sumar").disabled = false; rotuloGenerar(); }
+  finally { generando = false; $("generar").disabled = $("sumar").disabled = false; aplicarPlan(); $("aviso-ia").scrollIntoView({ block: "nearest" }); }
 };
+$("codigo").addEventListener("change", revisarCodigo);
 $("generar").onclick = () => generar(false);
 $("sumar").onclick = () => generar(true);
-rotuloGenerar();
 // Asesor
 const preguntarAsesor = async duda => {
   if (!duda.trim()) return ($("respuesta").textContent = "Escribí tu pregunta.");
   $("preguntar").disabled = true; $("respuesta").textContent = "Pensando…";
   try {
-    const r = await pedir({ paso: "consulta", codigo: $("codigo").value, pregunta: duda, tipo: tipo()[0], tema: d.tema, publico: d.publico, precio: d.precio }, t => ($("respuesta").textContent = t));
+    const r = await pedir({ paso: "consulta", codigo: $("codigo").value, pregunta: duda, tipo: d.tipo, tema: d.tema, publico: d.publico, precio: d.precio }, t => ($("respuesta").textContent = t));
     $("respuesta").textContent = r.respuesta;
   } catch (e) { $("respuesta").textContent = e.message; }
   $("preguntar").disabled = false;
@@ -412,4 +448,6 @@ $("usar").onclick = () => {
   $("crear").scrollIntoView();
 };
 elegir(elegido);
+try { $("codigo").value = localStorage.getItem("forja-codigo") || ""; } catch {}
+aplicarPlan();
 }
