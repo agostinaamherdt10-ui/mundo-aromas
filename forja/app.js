@@ -237,7 +237,7 @@ $("cuenta").addEventListener("cancel", e => { if (!$("cu-nuevo").hidden) e.preve
 $("cu-salir").onclick = async () => { await cuentaApi({ accion: "salir", token }).catch(() => {}); guardarToken(""); modo = "entrar"; await actualizarCuenta(); };
 
 // Consultas
-const CONTACTO = { correo: "", whatsapp: "" }; // completar para mostrar contacto directo
+const CONTACTO = { correo: "forjaa.webb@gmail.com", whatsapp: "" }; // whatsapp: solo números, con código de país
 $("consulta").onsubmit = async e => {
   e.preventDefault();
   try { await cuentaApi({ accion: "consulta", correo: $("c-correo").value, mensaje: $("c-mensaje").value }); $("consulta").reset(); $("c-aviso").textContent = "Recibimos tu consulta. Te respondemos a tu correo."; }
