@@ -519,3 +519,10 @@ elegir(elegido);
 aplicarPlan();
 actualizarCuenta();
 }
+
+// Avisa cuando un texto llega al largo máximo, en vez de cortarlo sin decir nada
+["tema", "publico", "logro", "duda"].forEach(id => {
+  const campo = $(id), aviso = Object.assign(document.createElement("small"), { role: "status" });
+  campo.after(aviso);
+  campo.addEventListener("input", () => (aviso.textContent = campo.value.length >= campo.maxLength ? `Llegaste al máximo de ${campo.maxLength} letras. Resumilo un poco.` : ""));
+});

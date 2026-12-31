@@ -117,8 +117,8 @@ async function preguntar(pedido, esquema, preferido, tope, revisar) {
       } catch (e) {
         ultimo = { status: 502, detalle: `${modelo}: respuesta incompleta (${corto(e.message, 80)})` };
         console.error(ultimo);
-        // Si el pedido no entra en el límite no se reintenta: ya se gastó y no se devuelve
-        if (c?.finishReason === "MAX_TOKENS") return { gastado: true, falla: json({ error: "El pedido es demasiado largo. Acortá los textos e intentá de nuevo.", detalle: ultimo.detalle }, 422) };
+        // Si no entra en el límite no se reintenta con otros modelos
+        if (c?.finishReason === "MAX_TOKENS") return { largo: true, falla: json({ error: "Ese texto es muy largo y no lo pudimos generar.", detalle: ultimo.detalle }, 422) };
         break;
       }
     }
@@ -150,7 +150,12 @@ export async function POST(request) {
     const r = await bd("cupo", { p_token: token, p_tipo: tipo, p_n: n, p_cobrar: true });
     if (r.error) return json(r, 403);
     const salida = await hacer();
-    if (salida.falla && !salida.gastado && r.reserva) await bd("devolver", { p_token: token, p_reserva: r.reserva });
+    if (salida.largo) {
+      // Se le devuelve el cupo (con un tope diario, para que no sirva para abusar) y se le avisa
+      const d = r.reserva ? await bd("devolver_largo", { p_token: token, p_reserva: r.reserva }) : {};
+      return json({ error: `Ese texto es muy largo y no lo pudimos generar. ${d.devuelto ? "No te descontamos nada. " : ""}Probá con una idea más corta o con menos partes en cada módulo.` }, 422);
+    }
+    if (salida.falla && r.reserva) await bd("devolver", { p_token: token, p_reserva: r.reserva });
     return salida.falla || json({ ...salida.datos, modelo: salida.modelo });
   };
   if (p?.paso === "consulta") {

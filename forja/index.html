@@ -93,9 +93,9 @@
         <div class="paso" data-p="0">
           <p class="guia">Paso 1: contá tu idea como se la contarías a un amigo. Cuanto más concreto seas sobre para quién es y qué va a lograr, mejor sale todo.</p>
           <span class="rotulo">¿Qué querés crear?</span><div class="pestanas" id="clases" role="group" aria-label="Tipo de producto"></div>
-          <label for="tema">¿Sobre qué es tu producto?</label><input id="tema" placeholder="Organizar un emprendimiento de tortas">
-          <label for="publico">¿Para quién es?</label><input id="publico" placeholder="Quienes venden tortas desde su casa">
-          <label for="logro">¿Qué va a lograr quien lo compre?</label><input id="logro" placeholder="Saber cuánto cobrar cada pedido">
+          <label for="tema">¿Sobre qué es tu producto?</label><input id="tema" maxlength="300" placeholder="Organizar un emprendimiento de tortas">
+          <label for="publico">¿Para quién es?</label><input id="publico" maxlength="200" placeholder="Quienes venden tortas desde su casa">
+          <label for="logro">¿Qué va a lograr quien lo compre?</label><input id="logro" maxlength="200" placeholder="Saber cuánto cobrar cada pedido">
           <div class="magia">
             <h3>Que se arme solo</h3>
             <p>Con tu idea se escriben el índice, cada lección a fondo, los ejercicios y el material extra. Tarda varios minutos: dejá la página abierta. Tu idea se envía a Google Gemini para escribirlo, así que no pongas datos personales. Revisá todo antes de venderlo.</p>
@@ -166,7 +166,7 @@
   <div class="wrap">
     <div class="cab sube"><h2>Preguntale a tu asesor</h2><p>Responde con tu idea en mente. Usa inteligencia artificial: tomalo como orientación y no escribas datos personales.</p></div>
     <div class="tipos" id="atajos"></div>
-    <label for="duda">Tu pregunta</label><textarea id="duda" rows="3" placeholder="No sé por dónde empezar…"></textarea>
+    <label for="duda">Tu pregunta</label><textarea id="duda" maxlength="800" rows="3" placeholder="No sé por dónde empezar…"></textarea>
     <button type="button" class="btn" id="preguntar">Preguntar</button>
     <p id="respuesta" class="hoja" role="status"></p>
   </div>
