@@ -8,10 +8,12 @@ import { base as bd, corto, json } from "./_base.js";
 const clave = () => (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
 const MAX_MODULOS = { gratis: 5, creador: 30, pro: 100 };
 
+// Primero los económicos, para que cada plan deje ganancia; los otros son de respaldo.
 // Si un modelo no existe, está saturado o sin cupo, se prueba el siguiente
-const MODELOS = ["gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite"];
-// El que respondió la última vez va primero (solo se aceptan nombres de la lista)
-const modelos = preferido => [...new Set([MODELOS.includes(preferido) && preferido, process.env.GEMINI_MODEL, ...MODELOS].filter(Boolean))];
+const BARATOS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+const MODELOS = [...BARATOS, "gemini-3.6-flash", "gemini-flash-latest"];
+// El económico que respondió la última vez va primero; un respaldo caro no queda fijado
+const modelos = preferido => [...new Set([process.env.GEMINI_MODEL, BARATOS.includes(preferido) && preferido, ...MODELOS].filter(Boolean))];
 
 const texto = { type: "string" };
 const lista = items => ({ type: "array", items });
@@ -142,8 +144,10 @@ ${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo sa
   const entre = (v, max) => Math.min(max, Math.max(1, Math.trunc(Number(v)) || 1));
   const cantidad = entre(p.cantidad, Math.min(10, MAX_MODULOS[plan])), por = entre(p.por, plan === "gratis" ? 5 : 20);
   const previos = corto(p.previos, 8000);
-  // Sin módulos previos es un producto nuevo y cuenta como una creación
-  return conCupo(previos ? null : "creacion", 0, () => preguntar(`${base}\n\nEs ${forma}.
+  // Sin módulos previos es un producto nuevo y cuenta como una creación.
+  // Todo índice descuenta partes (1 cada 10 títulos), así nadie puede pedirlos sin límite
+  if (previos && plan === "gratis") return json({ error: "El plan Gratis incluye 1 sola creación." }, 403);
+  return conCupo(previos ? "parte" : "creacion", Math.ceil(cantidad * por / 10), () => preguntar(`${base}\n\nEs ${forma}.
 Escribí exactamente ${cantidad} módulos nuevos, con ${por} partes cada uno.
 ${previos ? `Ya existen estos módulos; continuá el recorrido sin repetirlos y con mayor profundidad:\n${previos}` : "Es el comienzo del recorrido."}
 ${p.cierre ? 'Después de esos, agregá un módulo llamado "Material extra" con: lista de control general, preguntas frecuentes, glosario y plan de acción de 30 días.' : ""}
