@@ -70,7 +70,8 @@ const bienEscrito = m => m.lecciones.every(l => {
 });
 
 // Vercel corta a los 300 s: cada intento tiene su propio límite para alcanzar a probar otro modelo
-async function preguntar(pedido, esquema, preferido, revisar) {
+// "tope" limita cuánto puede escribir (y costar) cada pedido
+async function preguntar(pedido, esquema, preferido, tope, revisar) {
   let ultimo = { status: 504, detalle: "Sin respuesta a tiempo." };
   const fin = Date.now() + 270000;
   let repetido = false;
@@ -88,7 +89,7 @@ async function preguntar(pedido, esquema, preferido, revisar) {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: SISTEMA }] },
             contents: [{ role: "user", parts: [{ text: pedido }] }],
-            generationConfig: { maxOutputTokens: 30000, ...(conNivel && { thinkingConfig: { thinkingLevel: "LOW" } }),
+            generationConfig: { maxOutputTokens: tope, ...(conNivel && { thinkingConfig: { thinkingLevel: "LOW" } }),
               ...(esquema && { responseMimeType: "application/json", responseJsonSchema: esquema }) },
           }),
         });
@@ -116,6 +117,8 @@ async function preguntar(pedido, esquema, preferido, revisar) {
       } catch (e) {
         ultimo = { status: 502, detalle: `${modelo}: respuesta incompleta (${corto(e.message, 80)})` };
         console.error(ultimo);
+        // Si el pedido no entra en el límite no se reintenta: ya se gastó y no se devuelve
+        if (c?.finishReason === "MAX_TOKENS") return { gastado: true, falla: json({ error: "El pedido es demasiado largo. Acortá los textos e intentá de nuevo.", detalle: ultimo.detalle }, 422) };
         break;
       }
     }
@@ -147,7 +150,7 @@ export async function POST(request) {
     const r = await bd("cupo", { p_token: token, p_tipo: tipo, p_n: n, p_cobrar: true });
     if (r.error) return json(r, 403);
     const salida = await hacer();
-    if (salida.falla && r.reserva) await bd("devolver", { p_token: token, p_reserva: r.reserva });
+    if (salida.falla && !salida.gastado && r.reserva) await bd("devolver", { p_token: token, p_reserva: r.reserva });
     return salida.falla || json({ ...salida.datos, modelo: salida.modelo });
   };
   if (p?.paso === "consulta") {
@@ -158,7 +161,7 @@ export async function POST(request) {
 Forja solo hace esto: escribe con IA el índice y el texto de ebooks, cursos, plantillas y mentorías; deja editarlos, elegir tapa y color, descargar el PDF y copiar un texto de venta; tiene calculadora de meta, escuela y plan de lanzamiento.
 Forja NO vende, no cobra, no publica páginas de venta, no entrega archivos a compradores, no maneja varios precios ni versiones, y no crea planillas, videos ni diseños para redes. Para vender o cobrar hace falta otra plataforma (por ejemplo Hotmart o un link de Mercado Pago). No le atribuyas a Forja ninguna función que no esté en la primera lista.
 Su producto: ${corto(p.tipo, 30)}. Idea: ${corto(p.tema, 300) || "todavía no la definió"}. Para quién: ${corto(p.publico, 200) || "sin definir"}. Precio: ${corto(p.precio, 40) || "sin definir"}.
-Texto plano, sin markdown. Respondé su pregunta en menos de 350 palabras, con pasos concretos, un ejemplo aplicado a su idea y qué hacer hoy.\n\nPregunta: ${duda}`, null, p.modelo);
+Texto plano, sin markdown. Respondé su pregunta en menos de 350 palabras, con pasos concretos, un ejemplo aplicado a su idea y qué hacer hoy.\n\nPregunta: ${duda}`, null, p.modelo, 4000);
       return r.falla ? r : { datos: { respuesta: parrafos(r.datos) }, modelo: r.modelo };
     });
   }
@@ -173,7 +176,7 @@ Texto plano, sin markdown. Respondé su pregunta en menos de 350 palabras, con p
     return conCupo("parte", partes.length, async () => {
       const r = await preguntar(`${base}\nProducto: ${corto(p.titulo, 100)}\n\nÍndice completo, para no repetir temas:\n${corto(p.indice, 4000)}\n
 Escribí completo "${corto(p.nombre, 150)}". Devolvé estas partes, en este orden:\n${partes.map((l, i) => `${i + 1}. ${l.titulo} (objetivo: ${l.objetivo})`).join("\n")}\n
-${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo saber si salió bien. "minutos" es el tiempo estimado.`, MODULO, p.modelo, bienEscrito);
+${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo saber si salió bien. "minutos" es el tiempo estimado.`, MODULO, p.modelo, 3000 + partes.length * 4000, bienEscrito);
       if (!r.falla) for (const l of r.datos.lecciones) Object.assign(l, { titulo: limpiar(l.titulo), contenido: parrafos(l.contenido), ejercicio: parrafos(l.ejercicio) });
       return r;
     });
@@ -189,5 +192,5 @@ ${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo sa
 Escribí exactamente ${cantidad} módulos nuevos, con ${por} partes cada uno.
 ${previos ? `Ya existen estos módulos; continuá el recorrido sin repetirlos y con mayor profundidad:\n${previos}` : "Es el comienzo del recorrido."}
 ${p.cierre ? 'Después de esos, agregá un módulo llamado "Material extra" con: lista de control general, preguntas frecuentes, glosario y plan de acción de 30 días.' : ""}
-"titulo" tiene como máximo 60 caracteres. "extra" describe en una frase el material incluido.`, INDICE, p.modelo));
+"titulo" tiene como máximo 60 caracteres. "extra" describe en una frase el material incluido.`, INDICE, p.modelo, Math.min(30000, 4000 + (cantidad + 1) * por * 150)));
 }
