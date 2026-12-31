@@ -518,7 +518,6 @@ $("usar").onclick = () => {
 elegir(elegido);
 aplicarPlan();
 actualizarCuenta();
-}
 
 // Avisa cuando un texto llega al largo máximo, en vez de cortarlo sin decir nada
 ["tema", "publico", "logro", "duda"].forEach(id => {
@@ -526,3 +525,4 @@ actualizarCuenta();
   campo.after(aviso);
   campo.addEventListener("input", () => (aviso.textContent = campo.value.length >= campo.maxLength ? `Llegaste al máximo de ${campo.maxLength} letras. Resumilo un poco.` : ""));
 });
+}
