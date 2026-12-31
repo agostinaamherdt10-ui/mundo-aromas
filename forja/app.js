@@ -254,6 +254,36 @@ document.querySelectorAll(".pagar").forEach(caja => {
   caja.append(pedirlo);
 });
 
+// Pago automático: si el servidor tiene la clave de Mercado Pago, reemplaza los enlaces fijos
+const pagoApi = async cuerpo => {
+  const r = await fetch("api/pago", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+  const j = await r.json().catch(() => ({ error: `El servidor falló (error ${r.status}).` }));
+  if (!r.ok) throw new Error(j.error);
+  return j;
+};
+fetch("api/pago").then(r => r.json()).then(r => {
+  if (!r.activo) return;
+  document.querySelectorAll(".pagar").forEach(caja => {
+    const boton = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Pagar con Mercado Pago" });
+    const aviso = Object.assign(document.createElement("small"), { role: "status" });
+    boton.onclick = async () => {
+      if (!cuenta) return abrirCuenta();
+      boton.disabled = true; aviso.textContent = "Abriendo Mercado Pago…";
+      try { location.href = (await pagoApi({ accion: "pagar", plan: caja.dataset.plan, token })).ir; }
+      catch (e) { aviso.textContent = e.message; boton.disabled = false; }
+    };
+    caja.replaceChildren(boton, aviso);
+  });
+}).catch(() => {});
+// Al volver de pagar se confirma en el momento, sin esperar el aviso de Mercado Pago
+const vuelta = new URLSearchParams(location.search).get("payment_id");
+if (/^\d+$/.test(vuelta || "")) pagoApi({ accion: "verificar", id: vuelta }).then(async r => {
+  if (!r.activado) return alert("Tu pago todavía no está aprobado. Cuando se apruebe, el plan se activa solo.");
+  await actualizarCuenta();
+  history.replaceState(null, "", location.pathname);
+  alert("¡Listo! Tu plan ya está activo.");
+}).catch(() => alert("No pudimos confirmar el pago en este momento. Si se aprobó, el plan se activa solo en unos minutos."));
+
 // Consultas
 const CONTACTO = { correo: "forjaa.webb@gmail.com", whatsapp: "" }; // whatsapp: solo números, con código de país
 $("consulta").onsubmit = async e => {
