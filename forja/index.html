@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
+<script src="entrada.js"></script>
 <header>
   <div class="wrap">
     <a class="logo" href="#inicio">Forja<i></i></a>
@@ -22,9 +23,12 @@
 <main>
 <section class="hero" id="inicio">
   <div class="wrap">
+    <div class="texto">
     <h1>Lo que sabés puede ser tu próximo producto.</h1>
     <p>Armá una guía, ponele precio y llevate el PDF y el texto para venderla. Paso a paso y sin saber diseño.</p>
     <div class="acciones"><a class="btn" href="#meta">Calcular mi meta</a><a class="btn borde" href="#como">Ver cómo funciona</a></div>
+    </div>
+    <canvas id="arte" aria-hidden="true"></canvas>
   </div>
   <div class="cinta" aria-hidden="true"><div id="cinta"></div></div>
 </section>
@@ -214,5 +218,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="escuela.js"></script>
 <script src="app.js"></script>
+<script src="arte.js"></script>
 </body>
 </html>
