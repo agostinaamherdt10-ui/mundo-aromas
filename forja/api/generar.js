@@ -39,13 +39,41 @@ const TIPOS = {
 const SISTEMA = `Creás productos digitales en español rioplatense (voseo), muy completos y profesionales, para vender.
 Nada de respuestas simples ni genéricas: detalle, ejemplos con nombres y cantidades ilustrativas (aclarando que son ejemplos), y pasos que se puedan seguir hoy.
 Ortografía impecable: todas las tildes y las eñes (balcón, día, también). Respetá la cantidad mínima de palabras que se pida para cada parte.
-Texto plano con párrafos separados por una línea en blanco. Sin markdown ni emojis; para listas usá guiones o números.
+Escribí solo en español, sin palabras en inglés, sin HTML ni comentarios.
+Texto plano con párrafos cortos (menos de 90 palabras) separados por una línea en blanco; cada paso o ítem de una lista va en su propio renglón. Sin markdown ni emojis; para listas usá guiones o números.
 No inventes estudios, testimonios ni experiencia del autor. No prometas ganancias ni resultados garantizados. Si el tema es de salud, legal o financiero, aclará cuándo consultar a un profesional.`;
 
+// El modelo a veces devuelve marcas raras o todo en un bloque: se corrige antes de entregarlo
+export const limpiar = t => String(t ?? "").replace(/\r/g, "").replace(/<!--[\s\S]*?(-->|$)/g, "")
+  .replace(/<br\s*\/?>|<\/(p|li)>/gi, "\n").replace(/<\/?(p|b|i|u|ul|ol|li|em|strong|span|div)\b[^>]*>/gi, "")
+  .replace(/\*\*/g, "").replace(/^#{1,6}\s+/gm, "");
+export function parrafos(t) {
+  const conCortes = limpiar(t)
+    .replace(/([.:;?!)])[ \t]+(?=\d{1,2}\.[ \t]+\S)/g, "$1\n")
+    .replace(/([.?!])[ \t]+(?=(Pasos( a seguir)?|Errores comunes|Lista de control|Resumen|Consigna|Cómo saber)\b)/g, "$1\n\n");
+  return conCortes.split("\n").map(linea => {
+    if (linea.split(/\s+/).length <= 110) return linea;
+    const grupos = [[]];
+    let palabras = 0;
+    for (const oracion of linea.split(/(?<=[.!?])(?<!\b\d{1,2}\.)[ \t]+(?=[A-ZÁÉÍÓÚÑ¿¡])/)) {
+      grupos.at(-1).push(oracion);
+      palabras += oracion.split(/\s+/).length;
+      if (palabras >= 70) { grupos.push([]); palabras = 0; }
+    }
+    return grupos.filter(g => g.length).map(g => g.join(" ")).join("\n\n");
+  }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+// En español corriente una de cada diez palabras lleva tilde o eñe: muy pocas es un texto mal escrito
+const bienEscrito = m => m.lecciones.every(l => {
+  const t = `${l.contenido} ${l.ejercicio}`;
+  return (t.match(/[áéíóúñ]/gi)?.length || 0) >= t.split(/\s+/).length * .03 && !/<!--/.test(t);
+});
+
 // Vercel corta a los 300 s: cada intento tiene su propio límite para alcanzar a probar otro modelo
-async function preguntar(pedido, esquema, preferido) {
+async function preguntar(pedido, esquema, preferido, revisar) {
   let ultimo = { status: 504, detalle: "Sin respuesta a tiempo." };
   const fin = Date.now() + 270000;
+  let repetido = false;
   for (const modelo of modelos(preferido)) {
     let conNivel = true;
     for (;;) {
@@ -81,7 +109,10 @@ async function preguntar(pedido, esquema, preferido) {
       try {
         if (c?.finishReason !== "STOP") throw new Error(c?.finishReason || cuerpo.promptFeedback?.blockReason || "sin respuesta");
         const salida = c.content.parts.filter(p => p.text && !p.thought).map(p => p.text).join("");
-        return { datos: esquema ? JSON.parse(salida) : salida, modelo };
+        const datos = esquema ? JSON.parse(salida) : salida;
+        // Si salió mal escrito se pide una vez más, sin cobrarle otra parte a la persona
+        if (revisar && !repetido && !revisar(datos) && fin - Date.now() > 100000) { repetido = true; continue; }
+        return { datos, modelo };
       } catch (e) {
         ultimo = { status: 502, detalle: `${modelo}: respuesta incompleta (${corto(e.message, 80)})` };
         console.error(ultimo);
@@ -124,9 +155,11 @@ export async function POST(request) {
     if (duda.length < 3) return json({ error: "Escribí tu pregunta." }, 400);
     return conCupo("parte", 1, async () => {
       const r = await preguntar(`Sos asesor de alguien que está creando un producto digital en la web Forja.
+Forja solo hace esto: escribe con IA el índice y el texto de ebooks, cursos, plantillas y mentorías; deja editarlos, elegir tapa y color, descargar el PDF y copiar un texto de venta; tiene calculadora de meta, escuela y plan de lanzamiento.
+Forja NO vende, no cobra, no publica páginas de venta, no entrega archivos a compradores, no maneja varios precios ni versiones, y no crea planillas, videos ni diseños para redes. Para vender o cobrar hace falta otra plataforma (por ejemplo Hotmart o un link de Mercado Pago). No le atribuyas a Forja ninguna función que no esté en la primera lista.
 Su producto: ${corto(p.tipo, 30)}. Idea: ${corto(p.tema, 300) || "todavía no la definió"}. Para quién: ${corto(p.publico, 200) || "sin definir"}. Precio: ${corto(p.precio, 40) || "sin definir"}.
 Texto plano, sin markdown. Respondé su pregunta en menos de 350 palabras, con pasos concretos, un ejemplo aplicado a su idea y qué hacer hoy.\n\nPregunta: ${duda}`, null, p.modelo);
-      return r.falla ? r : { datos: { respuesta: r.datos }, modelo: r.modelo };
+      return r.falla ? r : { datos: { respuesta: parrafos(r.datos) }, modelo: r.modelo };
     });
   }
   const tema = corto(p?.tema, 300);
@@ -137,9 +170,13 @@ Texto plano, sin markdown. Respondé su pregunta en menos de 350 palabras, con p
   if (p.paso === "modulo") {
     const partes = (Array.isArray(p.lecciones) ? p.lecciones : []).slice(0, 6).map(l => ({ titulo: corto(l?.titulo, 150), objetivo: corto(l?.objetivo, 300) }));
     if (!partes.length) return json({ error: "Pedido no válido." }, 400);
-    return conCupo("parte", partes.length, () => preguntar(`${base}\nProducto: ${corto(p.titulo, 100)}\n\nÍndice completo, para no repetir temas:\n${corto(p.indice, 4000)}\n
+    return conCupo("parte", partes.length, async () => {
+      const r = await preguntar(`${base}\nProducto: ${corto(p.titulo, 100)}\n\nÍndice completo, para no repetir temas:\n${corto(p.indice, 4000)}\n
 Escribí completo "${corto(p.nombre, 150)}". Devolvé estas partes, en este orden:\n${partes.map((l, i) => `${i + 1}. ${l.titulo} (objetivo: ${l.objetivo})`).join("\n")}\n
-${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo saber si salió bien. "minutos" es el tiempo estimado.`, MODULO, p.modelo));
+${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo saber si salió bien. "minutos" es el tiempo estimado.`, MODULO, p.modelo, bienEscrito);
+      if (!r.falla) for (const l of r.datos.lecciones) Object.assign(l, { titulo: limpiar(l.titulo), contenido: parrafos(l.contenido), ejercicio: parrafos(l.ejercicio) });
+      return r;
+    });
   }
   // El índice grande se arma por tandas de hasta 10 módulos
   const entre = (v, max) => Math.min(max, Math.max(1, Math.trunc(Number(v)) || 1));
