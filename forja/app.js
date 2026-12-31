@@ -238,7 +238,7 @@ $("cu-salir").onclick = async () => { await cuentaApi({ accion: "salir", token }
 
 // Pagos: pegar acá los enlaces públicos de pago de cada plan. Sin enlaces, se piden por el formulario
 const PAGOS = {
-  creador: { "Mercado Pago": "https://mpago.la/2AY5yWb", PayPal: "" },
+  creador: { "Mercado Pago": "", PayPal: "" },
   pro: { "Mercado Pago": "https://mpago.la/1UzTsMk", PayPal: "" },
 };
 document.querySelectorAll(".pagar").forEach(caja => {
