@@ -2,7 +2,7 @@
 // Necesita MP_ACCESS_TOKEN en Vercel. El plan se activa solo si Mercado Pago confirma el pago.
 import { base, corto, json } from "./_base.js";
 
-const PRECIOS = { creador: 16599, pro: 31399 }; // en pesos argentinos
+const PRECIOS = { creador: 14899, pro: 31399 }; // en pesos argentinos
 const WEB = process.env.FORJA_WEB || "https://forja-crear-2026.vercel.app";
 
 const mp = async (ruta, cuerpo) => {
