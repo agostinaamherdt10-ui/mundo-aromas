@@ -68,7 +68,7 @@ const previa = () => {
   const c = COLORES[d.color] ? COLORES[d.color][1] : COLORES[0][1], p = $("previa");
   if (vista === 0) p.innerHTML = `<div class="tapa" style="background:${c} url(${arte()}) center/cover"><span>${esc(d.publico)}</span><strong>${esc(titulo())}</strong><span>${esc(d.autor || "Tu nombre")}</span></div>`;
   else if (vista === 1) p.innerHTML = `<div class="venta"><h3>${esc(titulo())}</h3><p>${d.logro ? "Vas a lograr: " + esc(d.logro) + "." : "Completá qué va a lograr quien lo compre."}</p>${d.publico ? `<h4>Para quién es</h4><p>${esc(d.publico)}</p>` : ""}${escritos().length ? `<h4>Qué incluye</h4>${indice()}${d.tipo === "curso" && minutos() ? `<p>Duración total: ${minutos()} minutos.</p>` : ""}` : ""}${[["También incluye", d.extra], ["Sobre quien lo creó", d.bio], ["Reembolsos", d.garantia]].filter(x => x[1].trim()).map(x => `<h4>${x[0]}</h4><p class="hoja">${esc(x[1])}</p>`).join("")}<p class="precio">${esc(d.precio || "Tu precio")}</p>${enlaceSeguro() ? `<a class="btn" style="background:${c};border-color:${c}" href="${esc(enlaceSeguro())}" target="_blank" rel="noopener">Comprar</a>` : "<p>El botón de compra aparece al agregar tu enlace de pago.</p>"}</div>`;
-  else p.innerHTML = `<div class="venta">${escritos().map((x, i, todos) => `${x.m && x.m !== todos[i - 1]?.m ? `<div class="separador"><span>${d.tipo === "curso" ? "Módulo" : "Parte"} ${new Set(todos.slice(0, i + 1).map(y => y.m).filter(Boolean)).size}</span><strong>${esc(x.m.replace(/^(m[oó]dulo|parte)\s*\d+\s*[:.\-]\s*/i, ""))}</strong></div>` : ""}<h4>${esc(x.t || "Sin título")}</h4>${imagen(x.img) ? `<img src="${imagen(x.img)}" alt="">` : ""}<p class="hoja">${esc(x.x)}</p>${x.e ? `<p class="hoja"><strong>Ejercicio:</strong> ${esc(x.e)}</p>` : ""}${url(x.v) ? `<p><a href="${esc(url(x.v))}" target="_blank" rel="noopener">Ver video</a></p>` : ""}`).join("") || "<p>Todavía no hay capítulos escritos.</p>"}</div>`;
+  else p.innerHTML = `<div class="venta">${escritos().map((x, i, todos) => `${x.m && x.m !== todos[i - 1]?.m ? `<div class="separador"><span>${d.tipo === "curso" ? "Módulo" : "Parte"} ${new Set(todos.slice(0, i + 1).map(y => y.m).filter(Boolean)).size}</span><strong>${esc(x.m.replace(/^(m[oó]dulo|parte)\s*\d+\s*[:.\-]\s*/i, ""))}</strong></div>` : ""}<h4>${esc(x.t || "Sin título")}</h4>${imagen(x.img) ? `<img src="${imagen(x.img)}" alt="">` : ""}<p class="hoja">${cerrado(x) ? "🔒 Esta parte se escribe con el plan Creador." : esc(x.x)}</p>${x.e ? `<p class="hoja"><strong>Ejercicio:</strong> ${esc(x.e)}</p>` : ""}${url(x.v) ? `<p><a href="${esc(url(x.v))}" target="_blank" rel="noopener">Ver video</a></p>` : ""}`).join("") || "<p>Todavía no hay capítulos escritos.</p>"}</div>`;
   const falta = [["Título o tema", titulo() !== "Tu producto"], ["Para quién es", d.publico.trim()], ["Al menos tres partes escritas", d.caps.filter(x => x.t.trim() && x.x.trim().length > 40).length >= 3], ["Firma", d.autor.trim()], ["Precio", d.precio.trim()], ["Sobre vos", d.bio.trim()], ["Política de reembolso", d.garantia.trim()], ...(d.tipo === "curso" ? [["Video en cada lección", escritos().length && escritos().every(c => url(c.v))]] : [])];
   $("revision").innerHTML = falta.map(([t, ok]) => `<li class="${ok ? "" : "falta"}">${t}${ok ? "" : " (falta)"}</li>`).join("");
   $("bajar").disabled = !d.caps.some(x => x.x.trim());
@@ -77,7 +77,7 @@ const campo = (i, c, k, rotulo, extra = "", area = 0) => `<label>${rotulo}${area
 const capitulos = () => {
   const curso = d.tipo === "curso";
   let abierta = null;
-  $("capitulos").innerHTML = d.caps.map((c, i) => `${(c.m || "") !== abierta ? `${abierta !== null ? "</details>" : ""}<details class="carpeta"${d.caps.length > 30 ? "" : " open"}><summary>${esc((abierta = c.m || "") || "Sin carpeta")}</summary>` : ""}<fieldset><legend>${tipo()[2]} ${i + 1}</legend>
+  $("capitulos").innerHTML = d.caps.map((c, i) => `${(c.m || "") !== abierta ? `${abierta !== null ? "</details>" : ""}<details class="carpeta"${d.caps.length > 30 ? "" : " open"}><summary>${esc((abierta = c.m || "") || "Sin carpeta")}</summary>` : ""}<fieldset><legend>${tipo()[2]} ${i + 1}${cerrado(c) ? " 🔒 con el plan Creador" : ""}</legend>
     ${campo(i, c, "m", "Carpeta o módulo", 'placeholder="Módulo 1: Las bases"')}
     ${campo(i, c, "t", "Título")}
     ${curso ? campo(i, c, "o", "Qué van a lograr", 'placeholder="Al terminar van a poder…"') : ""}
@@ -170,16 +170,23 @@ fetch("api/generar").then(r => r.json()).then(r => {
 let pisar = false, generando = false, modelo = "";
 // El plan y el cupo salen de la cuenta; el servidor los controla
 const PLANES = {
-  gratis: { nombre: "Gratis", mods: 5, tipos: ["guia", "curso"], estilos: false, imagenes: false, sumar: false, asesor: false },
+  gratis: { nombre: "Gratis", mods: 20, tipos: ["guia", "curso"], estilos: false, imagenes: false, sumar: false, asesor: false },
   creador: { nombre: "Creador", mods: 30, tipos: ["guia", "curso", "plantillas", "otro"], estilos: true, imagenes: true, sumar: false, asesor: false },
   pro: { nombre: "Pro", mods: 100, tipos: ["guia", "curso", "plantillas", "mentoria", "otro"], estilos: true, imagenes: true, sumar: true, asesor: true },
 };
 let plan = "gratis", token = "", cuenta = null;
 try { token = localStorage.getItem("forja-token") || ""; } catch {}
 const sinCupo = () => plan === "gratis" && cuenta?.creaciones >= 1;
+// Gratis ve el índice completo, pero se escriben como máximo 6 módulos y siempre quedan 2 con candado
+const libres = total => Math.max(1, Math.min(6, total - 2));
+const cerrado = c => {
+  if (plan !== "gratis" || !d.gen || c.x.trim()) return false;
+  const m = [...new Set(d.caps.map(x => x.m || ""))];
+  return m.indexOf(c.m || "") >= libres(m.length + (d.faltan || 0));
+};
 const aplicarPlan = () => {
   const p = PLANES[plan];
-  $("mi-plan").textContent = cuenta ? `${cuenta.correo} · Plan ${p.nombre}. Hasta ${p.mods} módulos.${plan === "gratis" ? (sinCupo() ? " Ya usaste tu creación gratis." : " Tenés 1 creación gratis.") : ` Usaste ${cuenta.partes} de ${cuenta.tope} partes este mes.`}` : "Para generar, creá tu cuenta gratis con tu correo.";
+  $("mi-plan").textContent = cuenta ? `${cuenta.correo} · Plan ${p.nombre}. Hasta ${p.mods} módulos${plan === "gratis" ? ", con 6 escritos como máximo" : ""}.${plan === "gratis" ? (sinCupo() ? " Ya usaste tu creación gratis." : " Tenés 1 creación gratis.") : ` Usaste ${cuenta.partes} de ${cuenta.tope} partes este mes.`}` : "Para generar, creá tu cuenta gratis con tu correo.";
   $("abrir-cuenta").textContent = cuenta ? "Mi cuenta" : "Crear cuenta gratis";
   $("nmod").max = p.mods;
   if (+$("nmod").value > p.mods) $("nmod").value = p.mods;
@@ -307,7 +314,7 @@ const pedir = async (cuerpo, aviso) => {
     await new Promise(ok => setTimeout(ok, 40000));
   }
 };
-const pendientes = () => d.gen && (d.faltan > 0 || d.caps.some(c => !c.x.trim()));
+const pendientes = () => d.gen && (d.faltan > 0 || d.caps.some(c => !c.x.trim() && !cerrado(c)));
 const rotuloGenerar = () => {
   $("generar").textContent = pendientes() ? "Continuar donde quedó" : "Generar mi producto completo";
   $("sumar").hidden = !PLANES[plan].sumar || pendientes() || !d.caps.some(c => c.x.trim());
@@ -315,7 +322,8 @@ const rotuloGenerar = () => {
 const cuantos = (id, max) => Math.min(max, Math.max(1, Math.trunc(+$(id).value) || 1));
 const calcularTamano = () => {
   const m = cuantos("nmod", PLANES[plan].mods), l = cuantos("nlec", plan === "gratis" ? 5 : 20), pedidos = Math.ceil(m / Math.min(10, Math.ceil(60 / l))) + m * Math.ceil(l / 2);
-  $("calculo").textContent = `${m * l} partes en total.${pedidos > 20 ? " Es grande: puede tardar bastante; si se corta, se continúa donde quedó." : ""}`;
+  const n = Math.max(3, m);
+  $("calculo").textContent = plan === "gratis" ? `Vas a ver el índice de ${n} módulos y se escriben ${libres(n)}. El resto se completa con el plan Creador.` : `${m * l} partes en total.${pedidos > 20 ? " Es grande: puede tardar bastante; si se corta, se continúa donde quedó." : ""}`;
 };
 ["nmod", "nlec"].forEach(id => $(id).addEventListener("input", calcularTamano));
 
@@ -327,10 +335,10 @@ const generar = async sumar => {
   if (!cuenta) return abrirCuenta();
   if (!PLANES[plan].tipos.includes(d.tipo)) return aviso("Ese tipo de producto no está en tu plan.");
   if (sumar && !PLANES[plan].sumar) return aviso("Sumar módulos es parte del plan Pro.");
-  if (!seguir && sinCupo()) return aviso("El plan Gratis incluye 1 sola creación. Mirá los planes más abajo.");
+  if (!seguir && sinCupo()) return aviso(d.caps.some(cerrado) ? "Para escribir los módulos con candado, pasate al plan Creador. Mirá los planes más abajo." : "El plan Gratis incluye 1 sola creación. Mirá los planes más abajo.");
   if (!seguir && d.caps.some(c => c.x.trim()) && !pisar) { pisar = true; return aviso("Ya tenés texto escrito. Tocá de nuevo para reemplazarlo."); }
   pisar = false; generando = true; $("generar").disabled = $("sumar").disabled = true;
-  if (!seguir) Object.assign(d, { caps: [], titulo: "", gen: true, faltan: cuantos("nmod", PLANES[plan].mods), por: cuantos("nlec", plan === "gratis" ? 5 : 20), cierre: true });
+  if (!seguir) Object.assign(d, { caps: [], titulo: "", gen: true, faltan: Math.max(plan === "gratis" ? 3 : 1, cuantos("nmod", PLANES[plan].mods)), por: cuantos("nlec", plan === "gratis" ? 5 : 20), cierre: true });
   if (sumar) Object.assign(d, { caps: d.caps.filter(c => c.x.trim()), gen: true, faltan: cuantos("nmod", PLANES[plan].mods), por: cuantos("nlec", plan === "gratis" ? 5 : 20), cierre: false });
   const trabajo = d, comun = () => ({ token, tipo: trabajo.tipo, tema: trabajo.tema, publico: trabajo.publico, logro: trabajo.logro });
   const carpetas = () => [...new Set(d.caps.map(c => c.m || ""))];
@@ -349,7 +357,7 @@ const generar = async sumar => {
     const nombres = carpetas();
     for (const [i, nombre] of nombres.entries()) {
       for (;;) {
-        const partes = d.caps.filter(c => (c.m || "") === nombre && !c.x.trim()).slice(0, 2);
+        const partes = d.caps.filter(c => (c.m || "") === nombre && !c.x.trim() && !cerrado(c)).slice(0, 2);
         if (!partes.length) break;
         aviso(`Escribiendo módulo ${i + 1} de ${nombres.length}: ${nombre}. No cierres la página.`);
         const indice = `${nombres.join("; ")}\nPartes de este módulo: ${d.caps.filter(c => (c.m || "") === nombre).map(c => c.t).join("; ")}`;
@@ -360,8 +368,10 @@ const generar = async sumar => {
         capitulos(); previa(); guardar();
       }
     }
-    d.gen = false; guardar(); ir(1);
-    aviso(`Listo: ${d.caps.length} partes y ${d.caps.reduce((t, c) => t + c.x.split(/\s+/).length, 0).toLocaleString("es-AR")} palabras. Revisalo antes de venderlo.`);
+    const candados = new Set(d.caps.filter(cerrado).map(c => c.m)).size;
+    d.gen = candados > 0; guardar(); capitulos(); ir(1);
+    if (candados) aviso(`Listo: escribimos ${nombres.length - candados} de ${nombres.length} módulos. Los ${candados} con candado se completan con el plan Creador, sin empezar de nuevo.`);
+    else aviso(`Listo: ${d.caps.length} partes y ${d.caps.reduce((t, c) => t + c.x.split(/\s+/).length, 0).toLocaleString("es-AR")} palabras. Revisalo antes de venderlo.`);
   } catch (e) { aviso(`${e.message} Lo que ya se escribió quedó guardado.`); }
   finally { generando = false; $("generar").disabled = $("sumar").disabled = false; aplicarPlan(); $("aviso-ia").scrollIntoView({ block: "nearest" }); actualizarCuenta(); }
 };
@@ -416,9 +426,9 @@ const crearPDF = () => {
   };
   hoja();
   escribir("Contenido", 22, "bold", 14);
-  escritos().forEach((x, i) => escribir(`${i + 1}. ${x.t || "Sin título"}`, 13, "normal", 9));
+  escritos().forEach((x, i) => escribir(`${i + 1}. ${x.t || "Sin título"}${cerrado(x) ? " (plan Creador)" : ""}`, 13, "normal", 9));
   let modulo = "";
-  escritos().forEach(x => {
+  escritos().filter(x => !cerrado(x)).forEach(x => {
     if (x.m && x.m !== modulo) { modulo = x.m; doc.addPage(); doc.addImage(arte(), "JPEG", 0, 0, 210, 297, "tapa"); doc.setTextColor("#ffffff"); doc.setFont("helvetica", "bold"); doc.text(renglones(modulo, 30), 22, 140); }
     hoja(); doc.setFillColor(c); doc.rect(0, 0, 210, 9, "F"); escribir(x.t || "Sin título", 20, "bold", 10); y += 5;
     if (imagen(x.img)) {

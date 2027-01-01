@@ -6,7 +6,7 @@
 import { base as bd, corto, json } from "./_base.js";
 
 const clave = () => (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
-const MAX_MODULOS = { gratis: 5, creador: 30, pro: 100 };
+const MAX_MODULOS = { gratis: 20, creador: 30, pro: 100 };
 
 // Primero los económicos, para que cada plan deje ganancia; los otros son de respaldo.
 // Si un modelo no existe, está saturado o sin cupo, se prueba el siguiente
@@ -192,7 +192,7 @@ ${detalle}\n"ejercicio" es una actividad concreta con consigna, pasos y cómo sa
   const previos = corto(p.previos, 8000);
   // Sin módulos previos es un producto nuevo y cuenta como una creación.
   // Todo índice descuenta partes (1 cada 10 títulos), así nadie puede pedirlos sin límite
-  if (previos && plan === "gratis") return json({ error: "El plan Gratis incluye 1 sola creación." }, 403);
+  // En Gratis, el índice de 20 módulos llega en dos tandas: el gasto lo limita el cupo de 40 partes
   return conCupo(previos ? "parte" : "creacion", Math.ceil(cantidad * por / 10), () => preguntar(`${base}\n\nEs ${forma}.
 Escribí exactamente ${cantidad} módulos nuevos, con ${por} partes cada uno.
 ${previos ? `Ya existen estos módulos; continuá el recorrido sin repetirlos y con mayor profundidad:\n${previos}` : "Es el comienzo del recorrido."}
