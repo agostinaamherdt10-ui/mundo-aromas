@@ -192,8 +192,11 @@ main{background-color:#060807;background-image:
 .cinta-planes{margin-top:68px;overflow:hidden;border-bottom:1px solid var(--linea);background:#0a0a0a99;position:relative;z-index:2}
 .cinta-planes>div{display:flex;width:max-content;animation:corre 30s linear infinite}
 .cinta-planes:hover>div,.cinta-planes:focus-within>div{animation-play-state:paused}
-.cinta-planes a{display:flex;align-items:center;gap:10px;margin:10px 7px;padding:10px 20px;border:1px solid var(--linea);border-radius:99px;white-space:nowrap;text-decoration:none;color:inherit}
-.cinta-planes strong{color:#c8ff3d}
-.cinta-planes span{opacity:.75;font-size:14px}
+.cinta-planes a{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:min(330px,78vw);margin:18px 9px;padding:24px 28px;border:1px solid var(--linea);border-radius:24px;background:#ffffff0a;text-decoration:none;color:inherit}
+.cinta-planes a[href]:nth-child(3n+2){border-color:#c8ff3d;background:linear-gradient(150deg,#0f7a55,#0a2f24 70%)}
+.cinta-planes b{font-size:24px}
+.cinta-planes strong{white-space:nowrap;color:#c8ff3d;font-size:clamp(46px,5vw,60px);line-height:1.05;letter-spacing:-.03em}
+.cinta-planes span{opacity:.8;font-size:16px}
+.cinta-planes em{font-style:normal;font-weight:600;margin-top:10px;padding:9px 22px;border-radius:99px;background:#c8ff3d;color:#0a0a0a}
 .cinta-planes+.hero{padding-top:32px;min-height:0}
 @media(prefers-reduced-motion:reduce){.cinta-planes>div{width:auto;flex-wrap:wrap;justify-content:center}.cinta-planes [aria-hidden]{display:none}}
