@@ -187,3 +187,13 @@ main{background-color:#060807;background-image:
 .sec{position:relative}.sec>.wrap::before{content:"";display:block;width:100%;height:9px;margin-bottom:36px;background:radial-gradient(circle,transparent 3px,#ffffff77 3.5px,transparent 4.5px) left/9px 9px no-repeat,linear-gradient(#ffffff30,#ffffff30) 9px center/100% 1px no-repeat}
 .plan,.panel{backdrop-filter:blur(8px)}
 @media(max-width:860px){.hero>.wrap{grid-template-columns:minmax(0,1fr)}#arte{max-width:330px;justify-self:center}}
+
+/* Planes en movimiento, arriba de todo */
+.cinta-planes{margin-top:68px;overflow:hidden;border-bottom:1px solid var(--linea);background:#0a0a0a99;position:relative;z-index:2}
+.cinta-planes>div{display:flex;width:max-content;animation:corre 30s linear infinite}
+.cinta-planes:hover>div,.cinta-planes:focus-within>div{animation-play-state:paused}
+.cinta-planes a{display:flex;align-items:center;gap:10px;margin:10px 7px;padding:10px 20px;border:1px solid var(--linea);border-radius:99px;white-space:nowrap;text-decoration:none;color:inherit}
+.cinta-planes strong{color:#c8ff3d}
+.cinta-planes span{opacity:.75;font-size:14px}
+.cinta-planes+.hero{padding-top:32px;min-height:0}
+@media(prefers-reduced-motion:reduce){.cinta-planes>div{width:auto;flex-wrap:wrap;justify-content:center}.cinta-planes [aria-hidden]{display:none}}
