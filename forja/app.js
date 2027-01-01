@@ -59,16 +59,18 @@ $("lista-ideas").innerHTML = [
 
 const titulo = () => d.titulo.trim() || d.tema.trim() || "Tu producto";
 const escritos = () => d.caps.filter(c => c.t.trim() || c.x.trim());
+// En los cursos cada parte se numera dentro de su módulo: "Parte 1: ", "Parte 2: "…
+const parte = c => d.tipo === "curso" && c.m && !/^parte\s*\d/i.test(c.t) ? `Parte ${d.caps.filter(y => y.m === c.m).indexOf(c) + 1}: ` : "";
 const enlaceSeguro = () => /^https:\/\/\S+$/.test(d.pago.trim()) ? d.pago.trim() : "";
 const textoVenta = () => [titulo(), d.logro && `Vas a lograr: ${d.logro}.`, d.publico && `Pensada para: ${d.publico}.`,
-  escritos().length ? "Qué incluye:\n" + escritos().map(c => "- " + (c.t || "Sin título")).join("\n") : "",
+  escritos().length ? "Qué incluye:\n" + escritos().map(c => "- " + parte(c) + (c.t || "Sin título")).join("\n") : "",
   d.extra && `También incluye: ${d.extra}`, d.garantia && `Reembolsos: ${d.garantia}`, d.precio && `Precio: ${d.precio}`, enlaceSeguro() && `Comprala acá: ${enlaceSeguro()}`].filter(Boolean).join("\n\n");
 
 const previa = () => {
   const c = COLORES[d.color] ? COLORES[d.color][1] : COLORES[0][1], p = $("previa");
   if (vista === 0) p.innerHTML = `<div class="tapa" style="background:${c} url(${arte()}) center/cover"><span>${esc(d.publico)}</span><strong>${esc(titulo())}</strong><span>${esc(d.autor || "Tu nombre")}</span></div>`;
   else if (vista === 1) p.innerHTML = `<div class="venta"><h3>${esc(titulo())}</h3><p>${d.logro ? "Vas a lograr: " + esc(d.logro) + "." : "Completá qué va a lograr quien lo compre."}</p>${d.publico ? `<h4>Para quién es</h4><p>${esc(d.publico)}</p>` : ""}${escritos().length ? `<h4>Qué incluye</h4>${indice()}${d.tipo === "curso" && minutos() ? `<p>Duración total: ${minutos()} minutos.</p>` : ""}` : ""}${[["También incluye", d.extra], ["Sobre quien lo creó", d.bio], ["Reembolsos", d.garantia]].filter(x => x[1].trim()).map(x => `<h4>${x[0]}</h4><p class="hoja">${esc(x[1])}</p>`).join("")}<p class="precio">${esc(d.precio || "Tu precio")}</p>${enlaceSeguro() ? `<a class="btn" style="background:${c};border-color:${c}" href="${esc(enlaceSeguro())}" target="_blank" rel="noopener">Comprar</a>` : "<p>El botón de compra aparece al agregar tu enlace de pago.</p>"}</div>`;
-  else p.innerHTML = `<div class="venta">${escritos().map((x, i, todos) => `${x.m && x.m !== todos[i - 1]?.m ? `<div class="separador"><span>${d.tipo === "curso" ? "Módulo" : "Parte"} ${new Set(todos.slice(0, i + 1).map(y => y.m).filter(Boolean)).size}</span><strong>${esc(x.m.replace(/^(m[oó]dulo|parte)\s*\d+\s*[:.\-]\s*/i, ""))}</strong></div>` : ""}<h4>${esc(x.t || "Sin título")}</h4>${imagen(x.img) ? `<img src="${imagen(x.img)}" alt="">` : ""}<p class="hoja">${cerrado(x) ? "🔒 Esta parte se escribe con el plan Creador." : esc(x.x)}</p>${x.e ? `<p class="hoja"><strong>Ejercicio:</strong> ${esc(x.e)}</p>` : ""}${url(x.v) ? `<p><a href="${esc(url(x.v))}" target="_blank" rel="noopener">${esc(rotuloVideo(url(x.v), x.vt))}</a></p>` : ""}${url(x.r) ? `<p><a href="${esc(url(x.r))}" target="_blank" rel="noopener">${rotuloRec(url(x.r))}</a></p>` : x.r ? `<p class="hoja"><strong>Recomendado:</strong> ${esc(x.r)}</p>` : ""}`).join("") || "<p>Todavía no hay capítulos escritos.</p>"}</div>`;
+  else p.innerHTML = `<div class="venta">${escritos().map((x, i, todos) => `${x.m && x.m !== todos[i - 1]?.m ? `<div class="separador"><span>${d.tipo === "curso" ? "Módulo" : "Parte"} ${new Set(todos.slice(0, i + 1).map(y => y.m).filter(Boolean)).size}</span><strong>${esc(x.m.replace(/^(m[oó]dulo|parte)\s*\d+\s*[:.\-]\s*/i, ""))}</strong></div>` : ""}<h4>${parte(x)}${esc(x.t || "Sin título")}</h4>${imagen(x.img) ? `<img src="${imagen(x.img)}" alt="">` : ""}<p class="hoja">${cerrado(x) ? "🔒 Esta parte se escribe con el plan Creador." : esc(x.x)}</p>${x.e ? `<p class="hoja"><strong>Ejercicio:</strong> ${esc(x.e)}</p>` : ""}${url(x.v) ? `<p><a href="${esc(url(x.v))}" target="_blank" rel="noopener">${esc(rotuloVideo(url(x.v), x.vt))}</a></p>` : ""}${url(x.r) ? `<p><a href="${esc(url(x.r))}" target="_blank" rel="noopener">${rotuloRec(url(x.r))}</a></p>` : x.r ? `<p class="hoja"><strong>Recomendado:</strong> ${esc(x.r)}</p>` : ""}`).join("") || "<p>Todavía no hay capítulos escritos.</p>"}</div>`;
   const falta = [["Título o tema", titulo() !== "Tu producto"], ["Para quién es", d.publico.trim()], ["Al menos tres partes escritas", d.caps.filter(x => x.t.trim() && x.x.trim().length > 40).length >= 3], ["Firma", d.autor.trim()], ["Precio", d.precio.trim()], ["Sobre vos", d.bio.trim()], ["Política de reembolso", d.garantia.trim()], ...(d.tipo === "curso" ? [["Video en cada lección", escritos().length && escritos().every(c => url(c.v))]] : [])];
   $("revision").innerHTML = falta.map(([t, ok]) => `<li class="${ok ? "" : "falta"}">${t}${ok ? "" : " (falta)"}</li>`).join("");
   $("bajar").disabled = !d.caps.some(x => x.x.trim());
@@ -77,7 +79,7 @@ const campo = (i, c, k, rotulo, extra = "", area = 0) => `<label>${rotulo}${area
 const capitulos = () => {
   const curso = d.tipo === "curso";
   let abierta = null;
-  $("capitulos").innerHTML = d.caps.map((c, i) => `${(c.m || "") !== abierta ? `${abierta !== null ? "</details>" : ""}<details class="carpeta"${d.caps.length > 30 ? "" : " open"}><summary>${esc((abierta = c.m || "") || "Sin carpeta")}</summary>` : ""}<fieldset><legend>${tipo()[2]} ${i + 1}${cerrado(c) ? " 🔒 con el plan Creador" : ""}</legend>
+  $("capitulos").innerHTML = d.caps.map((c, i) => `${(c.m || "") !== abierta ? `${abierta !== null ? "</details>" : ""}<details class="carpeta"${d.caps.length > 30 ? "" : " open"}><summary>${esc((abierta = c.m || "") || "Sin carpeta")}</summary>` : ""}<fieldset><legend>${parte(c).slice(0, -2) || `${tipo()[2]} ${i + 1}`}${cerrado(c) ? " 🔒 con el plan Creador" : ""}</legend>
     ${campo(i, c, "m", "Carpeta o módulo", 'placeholder="Módulo 1: Las bases"')}
     ${campo(i, c, "t", "Título")}
     ${curso ? campo(i, c, "o", "Qué van a lograr", 'placeholder="Al terminar van a poder…"') : ""}
@@ -103,7 +105,7 @@ const indice = () => {
   escritos().forEach(c => {
     const m = (c.m || "").trim();
     if (m !== ultimo) { html += (html ? "</ol>" : "") + (m ? `<h4>${esc(m)}</h4>` : "") + "<ol>"; ultimo = m; }
-    html += `<li>${esc(c.t || "Sin título")}${d.tipo === "curso" && +c.min > 0 ? ` (${+c.min} min)` : ""}</li>`;
+    html += `<li${parte(c) ? ' style="list-style:none"' : ""}>${parte(c)}${esc(c.t || "Sin título")}${d.tipo === "curso" && +c.min > 0 ? ` (${+c.min} min)` : ""}</li>`;
   });
   return html && html + "</ol>";
 };
@@ -458,11 +460,11 @@ const crearPDF = () => {
   };
   hoja();
   escribir("Contenido", 22, "bold", 14);
-  escritos().forEach((x, i) => escribir(`${i + 1}. ${x.t || "Sin título"}${cerrado(x) ? " (plan Creador)" : ""}`, 13, "normal", 9));
+  escritos().forEach((x, i) => escribir(`${parte(x) || `${i + 1}. `}${x.t || "Sin título"}${cerrado(x) ? " (plan Creador)" : ""}`, 13, "normal", 9));
   let modulo = "";
   escritos().filter(x => !cerrado(x)).forEach(x => {
     if (x.m && x.m !== modulo) { modulo = x.m; doc.addPage(); doc.addImage(arte(), "JPEG", 0, 0, 210, 297, "tapa"); doc.setTextColor("#ffffff"); doc.setFont("helvetica", "bold"); doc.text(renglones(modulo, 30), 22, 140); }
-    hoja(); doc.setFillColor(c); doc.rect(0, 0, 210, 9, "F"); escribir(x.t || "Sin título", 20, "bold", 10); y += 5;
+    hoja(); doc.setFillColor(c); doc.rect(0, 0, 210, 9, "F"); escribir(parte(x) + (x.t || "Sin título"), 20, "bold", 10); y += 5;
     if (imagen(x.img)) {
       const p = doc.getImageProperties(x.img), k = Math.min(166 / p.width, 100 / p.height);
       doc.addImage(x.img, "JPEG", 22, y - 4, p.width * k, p.height * k); y += p.height * k + 6;
