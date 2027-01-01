@@ -270,7 +270,7 @@ document.querySelectorAll(".pagar").forEach(caja => {
   caja.append(pedirlo);
 });
 
-// Pago automático: si el servidor tiene la clave de Mercado Pago, reemplaza los enlaces fijos
+// Suscripción mensual: si el servidor tiene la clave de Mercado Pago, reemplaza los enlaces fijos
 const pagoApi = async cuerpo => {
   const r = await fetch("api/pago", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
   const j = await r.json().catch(() => ({ error: `El servidor falló (error ${r.status}).` }));
@@ -280,25 +280,43 @@ const pagoApi = async cuerpo => {
 fetch("api/pago").then(r => r.json()).then(r => {
   if (!r.activo) return;
   document.querySelectorAll(".pagar").forEach(caja => {
-    const boton = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Pagar con Mercado Pago" });
-    const aviso = Object.assign(document.createElement("small"), { role: "status" });
+    const rotulo = Object.assign(document.createElement("label"), { textContent: "Correo de tu cuenta de Mercado Pago" });
+    const correo = Object.assign(document.createElement("input"), { type: "email", autocomplete: "email" });
+    rotulo.append(correo);
+    const boton = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Suscribirme con Mercado Pago" });
+    const aviso = Object.assign(document.createElement("small"), { role: "status", textContent: `Se cobran $${caja.dataset.plan === "pro" ? "31.399" : "14.899"} pesos solos todos los meses. Podés darte de baja cuando quieras.` });
     boton.onclick = async () => {
       if (!cuenta) return abrirCuenta();
+      correo.value ||= cuenta.correo;
       boton.disabled = true; aviso.textContent = "Abriendo Mercado Pago…";
-      try { location.href = (await pagoApi({ accion: "pagar", plan: caja.dataset.plan, token })).ir; }
+      try { location.href = (await pagoApi({ accion: "pagar", plan: caja.dataset.plan, correoMp: correo.value.trim(), token })).ir; }
       catch (e) { aviso.textContent = e.message; boton.disabled = false; }
     };
-    caja.replaceChildren(boton, aviso);
+    caja.replaceChildren(rotulo, boton, aviso);
   });
+  // La baja tiene que ser tan fácil de encontrar como el alta
+  const baja = Object.assign(document.createElement("button"), { type: "button", className: "enlace", textContent: "Dar de baja mi suscripción" });
+  const estado = Object.assign(document.createElement("p"), { role: "status" });
+  baja.onclick = async () => {
+    if (!baja.dataset.seguro) { baja.dataset.seguro = 1; baja.textContent = "Tocá de nuevo para confirmar la baja"; return; }
+    baja.disabled = true;
+    try { estado.textContent = (await pagoApi({ accion: "baja", token })).bajas ? "Listo: no se te va a cobrar más. Tu plan sigue hasta que termine el mes pagado." : "No encontramos ninguna suscripción activa."; }
+    catch (e) { estado.textContent = e.message; }
+    delete baja.dataset.seguro; baja.textContent = "Dar de baja mi suscripción"; baja.disabled = false;
+  };
+  $("cu-dentro").append(baja, estado);
+  const enlaceBaja = Object.assign(document.createElement("button"), { type: "button", className: "btn borde", textContent: "Botón de baja" });
+  enlaceBaja.onclick = abrirCuenta;
+  document.querySelector("#planes .wrap")?.append(enlaceBaja);
 }).catch(() => {});
-// Al volver de pagar se confirma en el momento, sin esperar el aviso de Mercado Pago
-const vuelta = new URLSearchParams(location.search).get("payment_id");
-if (/^\d+$/.test(vuelta || "")) pagoApi({ accion: "verificar", id: vuelta }).then(async r => {
-  if (!r.activado) return alert("Tu pago todavía no está aprobado. Cuando se apruebe, el plan se activa solo.");
+// Al volver de suscribirse se confirma en el momento, sin esperar el aviso de Mercado Pago
+const vuelta = new URLSearchParams(location.search).get("preapproval_id");
+if (/^[A-Za-z0-9]{1,64}$/.test(vuelta || "")) pagoApi({ accion: "verificar", id: vuelta }).then(async r => {
+  if (!r.activado) return alert("Tu suscripción quedó registrada. El plan se activa solo cuando Mercado Pago confirma el primer cobro, que puede tardar hasta una hora.");
   await actualizarCuenta();
   history.replaceState(null, "", location.pathname);
   alert("¡Listo! Tu plan ya está activo.");
-}).catch(() => alert("No pudimos confirmar el pago en este momento. Si se aprobó, el plan se activa solo en unos minutos."));
+}).catch(() => alert("No pudimos confirmar el cobro en este momento. Si se aprobó, el plan se activa solo."));
 
 // Consultas
 const CONTACTO = { correo: "forjaa.webb@gmail.com", whatsapp: "" }; // whatsapp: solo números, con código de país

@@ -9,9 +9,9 @@ Cuentas, cupos y consultas en Supabase (proyecto `forja`). Desde su editor SQL:
     select activar_plan('correo@ejemplo.com', 'pro', 1);   -- plan y cantidad de meses
     select * from consultas order by creado desc; Falta: cuentas, publicación de páginas de venta y cobros.
 
-## Pago automático (Mercado Pago)
+## Suscripciones (Mercado Pago)
 
-Se activa al agregar `MP_ACCESS_TOKEN` (clave de producción) en Vercel y volver a publicar. Los precios en pesos están en `api/pago.js`. No quita el plan si después se devuelve el pago.
+Se activan al agregar `MP_ACCESS_TOKEN` en Vercel y volver a publicar. En el panel de Mercado Pago, los avisos (webhooks) de producción van a `/api/pago` con los eventos "Pagos" y "Planes y suscripciones". Los precios en pesos están en `api/pago.js`.
 
 ## Videos reales
 
