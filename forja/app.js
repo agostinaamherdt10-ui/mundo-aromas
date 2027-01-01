@@ -68,7 +68,7 @@ const previa = () => {
   const c = COLORES[d.color] ? COLORES[d.color][1] : COLORES[0][1], p = $("previa");
   if (vista === 0) p.innerHTML = `<div class="tapa" style="background:${c} url(${arte()}) center/cover"><span>${esc(d.publico)}</span><strong>${esc(titulo())}</strong><span>${esc(d.autor || "Tu nombre")}</span></div>`;
   else if (vista === 1) p.innerHTML = `<div class="venta"><h3>${esc(titulo())}</h3><p>${d.logro ? "Vas a lograr: " + esc(d.logro) + "." : "Completá qué va a lograr quien lo compre."}</p>${d.publico ? `<h4>Para quién es</h4><p>${esc(d.publico)}</p>` : ""}${escritos().length ? `<h4>Qué incluye</h4>${indice()}${d.tipo === "curso" && minutos() ? `<p>Duración total: ${minutos()} minutos.</p>` : ""}` : ""}${[["También incluye", d.extra], ["Sobre quien lo creó", d.bio], ["Reembolsos", d.garantia]].filter(x => x[1].trim()).map(x => `<h4>${x[0]}</h4><p class="hoja">${esc(x[1])}</p>`).join("")}<p class="precio">${esc(d.precio || "Tu precio")}</p>${enlaceSeguro() ? `<a class="btn" style="background:${c};border-color:${c}" href="${esc(enlaceSeguro())}" target="_blank" rel="noopener">Comprar</a>` : "<p>El botón de compra aparece al agregar tu enlace de pago.</p>"}</div>`;
-  else p.innerHTML = `<div class="venta">${escritos().map((x, i, todos) => `${x.m && x.m !== todos[i - 1]?.m ? `<div class="separador"><span>${d.tipo === "curso" ? "Módulo" : "Parte"} ${new Set(todos.slice(0, i + 1).map(y => y.m).filter(Boolean)).size}</span><strong>${esc(x.m.replace(/^(m[oó]dulo|parte)\s*\d+\s*[:.\-]\s*/i, ""))}</strong></div>` : ""}<h4>${esc(x.t || "Sin título")}</h4>${imagen(x.img) ? `<img src="${imagen(x.img)}" alt="">` : ""}<p class="hoja">${cerrado(x) ? "🔒 Esta parte se escribe con el plan Creador." : esc(x.x)}</p>${x.e ? `<p class="hoja"><strong>Ejercicio:</strong> ${esc(x.e)}</p>` : ""}${url(x.v) ? `<p><a href="${esc(url(x.v))}" target="_blank" rel="noopener">${rotuloVideo(url(x.v))}</a></p>` : ""}${url(x.r) ? `<p><a href="${esc(url(x.r))}" target="_blank" rel="noopener">${rotuloRec(url(x.r))}</a></p>` : x.r ? `<p class="hoja"><strong>Recomendado:</strong> ${esc(x.r)}</p>` : ""}`).join("") || "<p>Todavía no hay capítulos escritos.</p>"}</div>`;
+  else p.innerHTML = `<div class="venta">${escritos().map((x, i, todos) => `${x.m && x.m !== todos[i - 1]?.m ? `<div class="separador"><span>${d.tipo === "curso" ? "Módulo" : "Parte"} ${new Set(todos.slice(0, i + 1).map(y => y.m).filter(Boolean)).size}</span><strong>${esc(x.m.replace(/^(m[oó]dulo|parte)\s*\d+\s*[:.\-]\s*/i, ""))}</strong></div>` : ""}<h4>${esc(x.t || "Sin título")}</h4>${imagen(x.img) ? `<img src="${imagen(x.img)}" alt="">` : ""}<p class="hoja">${cerrado(x) ? "🔒 Esta parte se escribe con el plan Creador." : esc(x.x)}</p>${x.e ? `<p class="hoja"><strong>Ejercicio:</strong> ${esc(x.e)}</p>` : ""}${url(x.v) ? `<p><a href="${esc(url(x.v))}" target="_blank" rel="noopener">${esc(rotuloVideo(url(x.v), x.vt))}</a></p>` : ""}${url(x.r) ? `<p><a href="${esc(url(x.r))}" target="_blank" rel="noopener">${rotuloRec(url(x.r))}</a></p>` : x.r ? `<p class="hoja"><strong>Recomendado:</strong> ${esc(x.r)}</p>` : ""}`).join("") || "<p>Todavía no hay capítulos escritos.</p>"}</div>`;
   const falta = [["Título o tema", titulo() !== "Tu producto"], ["Para quién es", d.publico.trim()], ["Al menos tres partes escritas", d.caps.filter(x => x.t.trim() && x.x.trim().length > 40).length >= 3], ["Firma", d.autor.trim()], ["Precio", d.precio.trim()], ["Sobre vos", d.bio.trim()], ["Política de reembolso", d.garantia.trim()], ...(d.tipo === "curso" ? [["Video en cada lección", escritos().length && escritos().every(c => url(c.v))]] : [])];
   $("revision").innerHTML = falta.map(([t, ok]) => `<li class="${ok ? "" : "falta"}">${t}${ok ? "" : " (falta)"}</li>`).join("");
   $("bajar").disabled = !d.caps.some(x => x.x.trim());
@@ -82,7 +82,7 @@ const capitulos = () => {
     ${campo(i, c, "t", "Título")}
     ${curso ? campo(i, c, "o", "Qué van a lograr", 'placeholder="Al terminar van a poder…"') : ""}
     ${campo(i, c, "x", curso ? "Guion o explicación" : "Contenido", `placeholder="${GUIA_ESCRITURA}"`, 12)}
-    ${curso ? campo(i, c, "e", "Ejercicio", "", 2) + campo(i, c, "v", "Videos (dejá el sugerido, borralo o pegá el tuyo)", 'type="url" placeholder="https://"') + campo(i, c, "r", "Recomendaciones (expertos, libros o enlaces)", "", 2) + campo(i, c, "min", "Duración en minutos", 'type="number" min="0"') : ""}
+    ${curso ? campo(i, c, "e", "Ejercicio", "", 2) + campo(i, c, "v", "Videos (dejá el sugerido, borralo o pegá el tuyo)", 'type="url" placeholder="https://"') + (c.vt && url(c.v) ? `<a href="${esc(url(c.v))}" target="_blank" rel="noopener">Ver: ${esc(c.vt)}</a>` : "") + campo(i, c, "r", "Recomendaciones (expertos, libros o enlaces)", "", 2) + campo(i, c, "min", "Duración en minutos", 'type="number" min="0"') : ""}
     ${imagen(c.img) ? `<img src="${imagen(c.img)}" alt="Imagen de ${esc(c.t)}"><button type="button" class="enlace" data-sacar="${i}">Sacar imagen</button>` : ""}
     <label>Imagen<input type="file" accept="image/*" data-img="${i}"></label>
     <div class="orden"><button type="button" class="enlace" data-subir="${i}" ${i ? "" : "disabled"}>Subir</button><button type="button" class="enlace" data-quitar="${i}">Quitar</button></div></fieldset>`).join("") + (d.caps.length ? "</details>" : "");
@@ -94,7 +94,8 @@ const sugerir = c => ({
   v: c.v || busqueda("https://www.youtube.com/results?search_query=", c.t, d.tema),
   r: c.r || busqueda("https://www.google.com/search?q=", "expertos y guías sobre", c.t, d.tema),
 });
-const rotuloVideo = v => v.includes("youtube.com/results") ? "Videos sugeridos sobre este tema" : "Ver video";
+const rotuloVideo = (v, titulo) => titulo ? "Video: " + titulo : v.includes("youtube.com/results") ? "Videos sugeridos sobre este tema" : "Ver video";
+const videosDe = busqueda => fetch("api/videos", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token, busqueda }) }).then(r => r.json()).then(r => r.videos || []).catch(() => []);
 const rotuloRec = r => r.includes("google.com/search") ? "Expertos y guías sobre este tema" : "Ver recomendación";
 const minutos = () => d.caps.reduce((s, c) => s + (+c.min || 0), 0);
 const indice = () => {
@@ -127,7 +128,7 @@ document.querySelector(".taller").addEventListener("input", e => {
   const t = e.target;
   if (t.type === "file" || ["nmod", "nlec", "duda", "cu-correo", "cu-clave", "cu-codigo", "c-correo", "c-mensaje"].includes(t.id)) return;
   if (CAMPOS.includes(t.id)) d[t.id] = t.value;
-  else if (t.dataset.k) d.caps[t.dataset.i][t.dataset.k] = t.value;
+  else if (t.dataset.k) { d.caps[t.dataset.i][t.dataset.k] = t.value; if (t.dataset.k === "v") d.caps[t.dataset.i].vt = ""; }
   guardar(); previa();
 });
 document.querySelector(".taller").addEventListener("click", e => {
@@ -363,15 +364,20 @@ const generar = async sumar => {
       pintar(); guardar();
     }
     const nombres = carpetas();
+    let hallados = {};
     for (const [i, nombre] of nombres.entries()) {
       for (;;) {
         const partes = d.caps.filter(c => (c.m || "") === nombre && !c.x.trim() && !cerrado(c)).slice(0, 2);
         if (!partes.length) break;
+        // Una búsqueda de videos por módulo, repartida entre sus lecciones
+        if (d.tipo === "curso" && hallados.modulo !== nombre) hallados = { modulo: nombre, videos: await videosDe(`${nombre.replace(/^(m[oó]dulo|parte)\s*\d+\s*[:.\-]\s*/i, "")} ${d.tema}`) };
         aviso(`Escribiendo módulo ${i + 1} de ${nombres.length}: ${nombre}. No cierres la página.`);
         const indice = `${nombres.join("; ")}\nPartes de este módulo: ${d.caps.filter(c => (c.m || "") === nombre).map(c => c.t).join("; ")}`;
         const g = await pedir({ ...comun(), paso: "modulo", titulo: d.titulo, indice, nombre, lecciones: partes.map(c => ({ titulo: c.t, objetivo: c.o })) }, aviso);
         if (d !== trabajo) return;
-        partes.forEach((c, k) => { const l = g.lecciones[k]; if (l) Object.assign(c, { x: l.contenido, e: l.ejercicio, min: String(l.minutos) }, d.tipo === "curso" ? sugerir(c) : null); });
+        partes.forEach((c, k) => { const l = g.lecciones[k]; if (l) Object.assign(c, { x: l.contenido, e: l.ejercicio, min: String(l.minutos) }, d.tipo === "curso" ? sugerir(c) : null);
+          const video = d.tipo === "curso" && hallados.videos[d.caps.filter(x => (x.m || "") === nombre).indexOf(c) % hallados.videos.length];
+          if (video && c.v.includes("youtube.com/results")) Object.assign(c, { v: video.url, vt: video.titulo }); });
         if (partes.some(c => !c.x.trim())) throw new Error("Quedaron partes sin escribir.");
         capitulos(); previa(); guardar();
       }
@@ -448,7 +454,7 @@ const crearPDF = () => {
     if (x.e) { y += 5; escribir("Ejercicio: " + x.e, 12, "normal", 6.5); }
     // En el PDF los enlaces van como texto corto que se puede tocar
     const enlace = (rotulo, destino) => { y += 5; if (y > 270) hoja(); doc.setFontSize(12); doc.setFont("helvetica", "normal"); doc.setTextColor(c); doc.textWithLink(rotulo, 22, y, { url: destino }); doc.setTextColor("#151515"); y += 4; };
-    if (url(x.v)) enlace(rotuloVideo(url(x.v)) + " >", url(x.v));
+    if (url(x.v)) enlace(limpio(rotuloVideo(url(x.v), x.vt)).slice(0, 80) + " >", url(x.v));
     if (url(x.r)) enlace(rotuloRec(url(x.r)) + " >", url(x.r));
     else if (x.r) { y += 5; escribir("Recomendado: " + x.r, 12, "normal", 6.5); } });
   return doc;
@@ -498,7 +504,7 @@ $("restaurar").onchange = async e => {
     n.color = COLORES[j.color] ? +j.color : 0;
     n.estilo = ESTILOS[j.estilo] ? +j.estilo : 0;
     n.hecho = [...new Set((Array.isArray(j.hecho) ? j.hecho : []).filter(i => Number.isInteger(i) && i >= 0 && i < PLAN.length))];
-    n.caps = j.caps.map(c => Object.fromEntries(["m", "t", "o", "x", "e", "v", "r", "min", "g", "img"].map(k => [k, k === "img" ? imagen(texto(c?.[k])) : texto(c?.[k])])));
+    n.caps = j.caps.map(c => Object.fromEntries(["m", "t", "o", "x", "e", "v", "vt", "r", "min", "g", "img"].map(k => [k, k === "img" ? imagen(texto(c?.[k])) : texto(c?.[k])])));
     d = n; guardar(); pintar(); elegir(d.tipo); ir(1);
   } catch { $("estado2").textContent = "Ese archivo no es una copia de Forja."; }
   e.target.value = "";

@@ -12,3 +12,7 @@ Cuentas, cupos y consultas en Supabase (proyecto `forja`). Desde su editor SQL:
 ## Pago automático (Mercado Pago)
 
 Se activa al agregar `MP_ACCESS_TOKEN` (clave de producción) en Vercel y volver a publicar. Los precios en pesos están en `api/pago.js`. No quita el plan si después se devuelve el pago.
+
+## Videos reales
+
+Con `YOUTUBE_API_KEY` (YouTube Data API v3) en Vercel, cada módulo de un curso busca videos. Sin ella queda un enlace de búsqueda.
