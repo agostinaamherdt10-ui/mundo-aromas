@@ -16,6 +16,12 @@ const mp = async (ruta, cuerpo, metodo = cuerpo ? "POST" : "GET") => {
   return r.json();
 };
 const ID = /^[A-Za-z0-9]{1,64}$/;
+// Mercado Pago rechaza símbolos en la referencia: el correo viaja codificado
+const marcar = (plan, correo) => `forja_${plan}_${Buffer.from(correo).toString("base64url")}`;
+const leer = ref => {
+  const m = /^forja_(creador|pro)_([A-Za-z0-9_-]+)$/.exec(String(ref || ""));
+  return m ? { plan: m[1], correo: Buffer.from(m[2], "base64url").toString() } : {};
+};
 
 // Da de baja todas las suscripciones de una cuenta, salvo la indicada
 async function darDeBaja(correo, salvo) {
@@ -34,9 +40,8 @@ async function darDeBaja(correo, salvo) {
 
 // "pago" viene siempre de Mercado Pago, nunca de lo que mandó el navegador
 async function activar(pago, referencia, suscripcion) {
-  const [marca, plan, ...resto] = String(referencia || "").split("|");
-  const correo = resto.join("|");
-  if (pago.status !== "approved" || marca !== "forja" || !(plan in PRECIOS)) return json({ activado: false });
+  const { plan, correo } = leer(referencia);
+  if (pago.status !== "approved" || !plan) return json({ activado: false });
   if (pago.currency_id !== "ARS" || !(pago.transaction_amount >= PRECIOS[plan])) return json({ activado: false });
   const r = await base("activar_pago", { p_llave: llave(), p_pago: String(pago.id), p_correo: correo, p_plan: plan });
   // Si la base falla se responde con error para que Mercado Pago vuelva a avisar
@@ -80,7 +85,7 @@ export async function POST(request) {
       if (!(p.plan in PRECIOS) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(pagador)) return json({ error: "Escribí el correo de tu cuenta de Mercado Pago." }, 400);
       const s = await mp("/preapproval", {
         reason: `Forja ${p.plan === "pro" ? "Pro" : "Creador"} mensual`,
-        external_reference: `forja|${p.plan}|${cuenta.correo}`,
+        external_reference: marcar(p.plan, cuenta.correo),
         payer_email: pagador,
         auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: PRECIOS[p.plan], currency_id: "ARS" },
         back_url: `${WEB}/`,
